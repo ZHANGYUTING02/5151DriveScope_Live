@@ -2,17 +2,19 @@
 
 Date: 2026-09-17
 
-Status: Proposed
+Status: Proposed — implementation toolchain; Team 10 mission baseline incorporated 2026-09-20
 
 ## Context
 
 DriveScope requires enterprise account and vehicle management, browser interaction, road-scene inference, and human review. The existing prototype separates its application service from its perception worker.
 
+The [Team 10 report](../team10-business-mission-analysis.pdf), Sections 1.2 and 1.5, prefers an integrated evidence platform and defines external Approved Model Services without choosing a vendor or runtime. The following toolchain remains the earlier prototype proposal, not a decision approved by that report.
+
 ## Decision
 
 Use Java 17 on the JVM with Spring Boot 3.3.5 for the application service, TypeScript 5.7.2 with Vue 3.5.13 for the browser interface, and Python 3.10.15 with Ultralytics 8.4.155 and PyTorch 2.8.0 for inference. Node.js 24.15.0 supports frontend development and builds.
 
-Run YOLOv8n locally on CPU. Use an optional hosted vision-language model through Doubao / Volcano Ark for scene explanations. The hosted model ID remains to be selected.
+Run YOLOv8n locally on CPU. Use an optional hosted vision-language model through Doubao / Volcano Ark for scene explanations. The report does not specify a hosted model ID. Local detection is a platform-controlled implementation choice; independently operated services belong to A.7 / I7 regardless of provider.
 
 ## Rationale
 

@@ -1,6 +1,6 @@
 # Environment and Toolchain
 
-Recorded: 2026-09-17. Versions describe the current development machine.
+Recorded: 2026-09-17; documentation baseline updated 2026-09-20. Versions below are historical observations of the development machine, not tool choices confirmed by the Team 10 report.
 The Chapter 1 entry point uses JDK 17 with no application dependencies; the full project toolchain is listed below.
 
 ## Languages, build tools and runtimes
@@ -23,17 +23,17 @@ The Chapter 1 entry point uses JDK 17 with no application dependencies; the full
 | Purpose | Runner | Model | Hosting |
 | --- | --- | --- | --- |
 | Object detection | Ultralytics 8.4.155 / PyTorch 2.8.0, CPU | YOLOv8n | Local |
-| Scene explanation | Python HTTP adapter | Doubao / Volcano Ark; exact model ID pending | Hosted, optional, not configured |
+| Scene explanation | Python HTTP adapter | Doubao / Volcano Ark in the earlier local proposal; report selects no provider/model ID | Hosted, optional, not configured |
 
-## Editor and AI assistants
+## Team and development-tool record
 
 Available editors: Visual Studio Code 1.136.1 and IntelliJ IDEA 2025.2.1.
-Codex was used for this scaffold. Individual team-member tool choices remain unconfirmed.
+The [Team 10 report](team10-business-mission-analysis.pdf), p. 1, confirms the five authors below. It does not specify individual editors, AI assistants, runtime versions, or a selected hosted model ID. Codex was used for the repository scaffold and this documentation update. The local toolchain observations above are retained separately from the report baseline.
 
-| Team member | Actual editor / version | Actual AI assistant / model | Confirmation |
+| Team member | Editor / version in report | AI assistant / model in report | Report evidence |
 | --- | --- | --- | --- |
-| Yuting Zhang | TBD — member to confirm | TBD — member to confirm | Not supplied |
-| Yaqi Hu | TBD — member to confirm | TBD — member to confirm | Not supplied |
-| Yirui Chen | TBD — member to confirm | TBD — member to confirm | Not supplied |
-| Yunzhu Qiu | TBD — member to confirm | TBD — member to confirm | Not supplied |
-| Hanjie Li | TBD — member to confirm | TBD — member to confirm | Not supplied |
+| Yuting Zhang | Not specified | Not specified | Author listed on p. 1 |
+| Yaqi Hu | Not specified | Not specified | Author listed on p. 1 |
+| Yirui Chen | Not specified | Not specified | Author listed on p. 1 |
+| Yunzhu Qiu | Not specified | Not specified | Author listed on p. 1 |
+| Hanjie Li | Not specified | Not specified | Author listed on p. 1 |
