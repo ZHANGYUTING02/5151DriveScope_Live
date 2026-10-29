@@ -1,0 +1,18 @@
+{
+  "result": "PASS",
+  "pages": [
+    "researcher/dataset",
+    "driver/app/vehicles",
+    "driver/app/analysis",
+    "driver/app/reviews",
+    "driver/app/realtime",
+    "reviewer/app/reviews",
+    "enterprise/app/vehicles",
+    "enterprise/app/organization",
+    "enterprise/app/reviews",
+    "admin/admin/llm",
+    "driver/realtime-video-to-YOLO"
+  ],
+  "loadedCameras": 6,
+  "uncaughtJavaScriptErrors": []
+}

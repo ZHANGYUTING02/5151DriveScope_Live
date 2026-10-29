@@ -1,0 +1,43 @@
+{
+  "date": "2026-09-17",
+  "backend": [
+    {
+      "name": "com.drivescope.LlmAccessTests",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "time": "1.533"
+    },
+    {
+      "name": "com.drivescope.BusinessWorkflowTests",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "time": "17.001"
+    },
+    {
+      "name": "com.drivescope.AuthAndRoleTests",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "time": "0.268"
+    },
+    {
+      "name": "com.drivescope.DriveScopeApplicationTests",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "time": "1.007"
+    }
+  ],
+  "pythonTests": {
+    "count": 6,
+    "failures": 0,
+    "providerTests": "mocked; no real provider credentials configured"
+  },
+  "frontendBuild": "PASS",
+  "realtimeVideoBrowser": "PASS: local video sampled, uploaded, inferred and displayed",
+  "cameraHardware": "Not accessed during automated tests; browser permission requested only by user Start action",
+  "llmLiveProvider": "NOT_CONFIGURED: API key and vision model ID missing",
+  "source": "Updated in place; no new archive"
+}

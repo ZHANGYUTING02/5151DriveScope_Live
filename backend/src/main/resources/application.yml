@@ -1,0 +1,30 @@
+server:
+  port: 8080
+  address: 127.0.0.1
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/database/drivescope
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 520MB
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+drivescope:
+  storage-root: ${DRIVESCOPE_STORAGE_ROOT:./data/storage}
+  temporary-retention-hours: 24
+  cors-origin: ${DRIVESCOPE_CORS_ORIGIN:http://localhost:5173}
+
+logging:
+  level:
+    root: INFO
+    org.springframework: INFO
+    org.hibernate: WARN

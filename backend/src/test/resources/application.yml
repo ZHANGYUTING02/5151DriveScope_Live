@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:drivescope-test;DB_CLOSE_DELAY=-1
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+drivescope:
+  storage-root: ${java.io.tmpdir}/drivescope-test-storage
+  temporary-retention-hours: 1
+  cors-origin: http://localhost:5173
+
+logging:
+  level:
+    root: WARN
+    org.springframework: WARN
+    org.hibernate: WARN

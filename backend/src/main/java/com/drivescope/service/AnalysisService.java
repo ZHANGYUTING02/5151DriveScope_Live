@@ -1,0 +1,45 @@
+package com.drivescope.service;
+import com.drivescope.domain.*;
+import com.drivescope.repository.AnalysisJobRepository;
+import com.fasterxml.jackson.databind.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
+import org.slf4j.*;
+import java.net.URI;
+import java.net.http.*;
+import java.nio.file.*;
+import java.time.*;
+import java.util.*;
+@Service @RequiredArgsConstructor
+public class AnalysisService {
+ private final WorkerClient worker;private final AnalysisJobRepository jobs;private final StorageService storage;private final NuScenesImportService dataset;private final ObjectMapper mapper;
+ @Value("${drivescope.worker-url:http://127.0.0.1:8090}") private String workerUrl;
+ private static final Logger log=LoggerFactory.getLogger(AnalysisService.class);
+ @Async public void analyze(AnalysisJob job) {
+  try {
+   job.setStatus(JobStatus.PROCESSING);job.setStartedAt(Instant.now());jobs.save(job);
+   JsonNode result;
+   if(job.getModelKey().equals("dataset-ground-truth")) result=dataset.summary(job.getAsset().getSceneToken());
+   else {
+    Path input=job.getAsset().getType()==AssetType.NUSCENES_SCENE?dataset.firstCamera(job.getAsset().getSceneToken()):storage.resolve(job.getAsset().getRelativePath());
+    String body=mapper.writeValueAsString(Map.of("modelKey",job.getModelKey(),"path",input.toString(),"requestId",Objects.requireNonNullElse(job.getRequestId(),job.getId().toString()),"jobId",job.getId().toString()));
+    HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();HttpResponse<String> response=null;
+    for(int attempt=1;attempt<=3;attempt++){
+     job.setAttempts(attempt);jobs.save(job);
+     try {response=client.send(HttpRequest.newBuilder(URI.create(workerUrl+"/infer")).timeout(Duration.ofMinutes(5)).header("X-Worker-Token",worker.token()).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build(),HttpResponse.BodyHandlers.ofString());if(response.statusCode()<500)break;}
+     catch(java.io.IOException e){if(attempt==3)throw new IllegalStateException("Inference service is unavailable. Check Worker.",e);}
+     if(attempt<3)Thread.sleep(attempt==1?1000:3000);
+    }
+    if(response==null||response.statusCode()!=200)throw new IllegalStateException("Inference failed: "+(response==null?"no response":response.body().substring(0,Math.min(180,response.body().length()))));
+    if(response.body().length()>900000)throw new IllegalArgumentException("Model result exceeds size limit");
+    result=mapper.readTree(response.body());
+    if(!result.isObject()||!result.path("detections").isArray()||!result.path("modelVersion").isTextual()||!result.path("mode").asText().equals("yolo-inference"))throw new IllegalArgumentException("Invalid model JSON format");
+    for(JsonNode detection:result.path("detections"))if(!detection.path("label").isTextual()||!detection.path("confidence").isNumber()||detection.path("confidence").asDouble()<0||detection.path("confidence").asDouble()>1)throw new IllegalArgumentException("Invalid model detection item");
+   }
+   String json=mapper.writeValueAsString(result);Path output=storage.outputPath(job.getId());Files.writeString(output,json);job.setResultJson(json);job.setModelVersion(result.path("modelVersion").asText());job.setOutputRelativePath(storage.resolve("").relativize(output).toString());job.setStatus(JobStatus.COMPLETED);
+  }catch(Exception e){job.setStatus(JobStatus.FAILED);String message=Objects.requireNonNullElse(e.getMessage(),"Inference error");job.setErrorMessage(message.substring(0,Math.min(250,message.length())));}
+  finally{job.setCompletedAt(Instant.now());jobs.save(job);log.info("request_id={} job_id={} status={} model_version={} attempts={}",job.getRequestId(),job.getId(),job.getStatus(),job.getModelVersion(),job.getAttempts());}
+ }
+}

@@ -1,6 +1,6 @@
 # Team 10 Model Traceability
 
-Baseline: [Business and Mission Analysis — Team 10](team10-business-mission-analysis.pdf). The original report contains the supplied diagrams; this index maps them to the repository without claiming that native editable Innoslate model files were supplied.
+Baseline: [Business and Mission Analysis — Team 10](team10-business-mission-analysis.pdf) and [Innoslate project 814](https://cloud.innoslate.com/cornell/p/814/dashboard). The native 2026-10-29 XML baseline and diagram exports are versioned in `docs/innoslate-exports/`. See [implementation traceability](implementation-traceability.md).
 
 ## Report and repository mapping
 

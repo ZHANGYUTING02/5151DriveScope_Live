@@ -42,7 +42,7 @@ flowchart LR
 
 ## Repository boundary directories
 
-These are documentation placeholders mapped to the supplied model, not an implemented internal architecture. Console names are repository labels, not additional model elements.
+These boundary directories preserve the supplied model vocabulary. The runnable implementation is in `frontend/`, `backend/`, and `worker/`; console names remain repository/model labels, not additional context actors.
 
 | Model / interface | Directory |
 | --- | --- |

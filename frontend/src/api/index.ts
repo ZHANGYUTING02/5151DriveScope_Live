@@ -1,0 +1,27 @@
+import type { Asset, Job, User, Vehicle, VehicleModel } from '../types'
+import { request } from './request'
+
+export const authApi = {
+  login: (username: string, password: string) => request<{ token: string; user: User }>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  me: () => request<User>('/auth/me'),
+}
+export const workspaceApi = { get: () => request<{ role: string; modules: string[]; organization: string }>('/workspace') }
+export const assetApi = {
+  list: () => request<Asset[]>('/assets'),
+  upload: (file: File, temporary = false, vehicleId = '') => {
+    const form = new FormData()
+    form.append('file', file)
+    const vehicleQuery = vehicleId ? `&vehicleId=${vehicleId}` : ''
+    return request<Asset>(`/assets/upload?temporary=${temporary}${vehicleQuery}`, { method: 'POST', body: form })
+  },
+}
+export const analysisApi = {
+  list: () => request<Job[]>('/jobs'),
+  create: (assetId: string, modelKey: string) => request<Job>('/jobs', { method: 'POST', body: JSON.stringify({ assetId, modelKey }) }),
+  get: (id: string) => request<Job>(`/jobs/${id}`),
+}
+export const adminApi = {
+  overview: () => request<Record<string, number | string>>('/admin/overview'),
+  users: () => request<User[]>('/admin/users'),
+}
+export const vehicleApi = { list: () => request<Vehicle[]>('/vehicles'), models: () => request<VehicleModel[]>('/vehicles/models') }

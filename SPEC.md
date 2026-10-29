@@ -4,7 +4,7 @@ Source: [Team 10 Business and Mission Analysis](docs/team10-business-mission-ana
 
 ## Needs and Acceptance Criteria
 
-The N01–N21 identifiers follow Tables 5 and 6 (pp. 21–24). All validation is **not yet performed in this scaffold**.
+The N01–N21 identifiers follow Tables 5 and 6 (pp. 21–24). The repository now contains a runnable prototype, but the stated sample sizes and stakeholder evaluations are **acceptance targets, not automatically proven by implementation**. See [implementation traceability](docs/implementation-traceability.md).
 
 | Need ID | Stakeholder | Need | Proposed criterion | Validation method |
 | --- | --- | --- | --- | --- |

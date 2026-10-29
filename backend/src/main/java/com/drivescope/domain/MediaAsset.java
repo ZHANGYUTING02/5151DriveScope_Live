@@ -1,0 +1,27 @@
+package com.drivescope.domain;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity @Getter @Setter @NoArgsConstructor
+public class MediaAsset {
+    @Id private UUID id = UUID.randomUUID();
+    @ManyToOne private AppUser owner;
+    @ManyToOne private Vehicle vehicle;
+    private String organization;
+    @Column(nullable = false) private String originalName;
+    @Column(nullable = false, unique = true) private String relativePath;
+    @Column(nullable = false) private String contentType;
+    private long sizeBytes;
+    @Enumerated(EnumType.STRING) private AssetType type;
+    @Enumerated(EnumType.STRING) private AssetScope scope;
+    private String datasetVersion;
+    private String sceneToken;
+    private Instant createdAt = Instant.now();
+    private Instant expiresAt;
+}
