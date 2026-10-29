@@ -79,9 +79,9 @@ The duplicate evidence/review PNG is retained because it came from the supplied 
 | SRD-1.1.3 Vehicle and Enterprise Association | `MediaAsset.vehicle`, organization snapshot, vehicle binding/access checks | Implemented for Driver requests; staff test assets may be unbound by design |
 | SRD-1.1.4 Invalid Input Handling | API error responses and FAILED jobs retain explicit reason | Implemented |
 | SRD-1.2.1 Road-User and Scene-Object Detection | actual YOLOv8n image/video inference with boxes/classes/confidence | Implemented prototype |
-| SRD-1.2.2 Drivable-Area Estimation | no dedicated estimator | **Not implemented**; LLM prose must not be treated as this capability |
-| SRD-1.2.3 Trajectory Prediction | no tracking/trajectory runtime | **Not implemented**; single-frame intent is explicitly disclaimed |
-| SRD-1.2.4 Risk Assessment | structured VLM visual concern and directional evidence | Partial/unvalidated; not trajectory-based or calibrated risk prediction |
+| SRD-1.2.2 Drivable-Area Estimation | conservative classical lane-boundary/road-corridor estimate returned with method, polygon and reason | Partial: no semantic drivable-area model; the corridor can explicitly be `INSUFFICIENT_EVIDENCE` |
+| SRD-1.2.3 Trajectory Prediction | same-class image-plane tracking and short constant-velocity projection on consecutive video frames | Partial: no physical calibration, sensor fusion or reliable prediction on sampled/isolated frames |
+| SRD-1.2.4 Risk Assessment | structured VLM visual concern plus evidence-constrained visual-attention rules for road users | Partial/unvalidated; attention level is not calibrated collision probability or vehicle control |
 | SRD-1.2.5 Confidence and Analysis Classification | YOLO confidence, job/LLM status, overall qualitative concern and limitations | Partial: no system-level calibrated confidence classifier |
 | SRD-1.3.1 Result Presentation | Analysis, Driver Dashboard and Realtime result panels | Implemented for available prototype outputs |
 | SRD-1.3.2 Low-Confidence and Incomplete-Result Warning | QUEUED/PROCESSING/COMPLETED/FAILED and LLM failure/limitations | Partial: XML's exact six-state vocabulary is not used one-to-one |
@@ -90,7 +90,7 @@ The duplicate evidence/review PNG is retained because it came from the supplied 
 | SRD-1.4.1 Evidence Record | media → vehicle/org → job/model/version/result → review linkage | Implemented prototype |
 | SRD-1.4.2 Human Review Access | authenticated original media, related scene jobs, reviewer workbench | Implemented |
 | SRD-1.4.3 Review Assessment Record | separate `ReviewCase` correction/decision/reviewer fields; original result unchanged | Implemented |
-| SRD-1.4.4 Insufficient-Evidence Review Outcome | `WAITING_FOR_INFO` and reviewer rationale/UNKNOWN correction | Partial: add an explicit `INSUFFICIENT_EVIDENCE` enum to match XML exactly |
+| SRD-1.4.4 Insufficient-Evidence Review Outcome | explicit `INSUFFICIENT_EVIDENCE` review decision, rationale and `UNKNOWN` correction | Implemented prototype |
 | SRD-1.4.5 Research Reproducibility | same asset, pipeline/model version, timing/count/risk comparison | Partial: experiment ID/config snapshot is UI-session based, not a dedicated persisted entity |
 | SRD-1.5.1 User Authentication | BCrypt and server-side expiring opaque sessions | Implemented prototype |
 | SRD-1.5.2 Role-Based Authorization | Spring Security plus controller/business access checks | Implemented |

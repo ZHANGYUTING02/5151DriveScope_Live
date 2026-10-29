@@ -22,6 +22,10 @@ class InferenceTests(unittest.TestCase):
             self.assertEqual(result['mode'],'yolo-inference')
             self.assertEqual(result['processedFrames'],1)
             self.assertTrue(result['modelVersion'].startswith('yolov8n-sha256:'))
+            self.assertIn(result['roadGeometry']['status'],{'AVAILABLE','INSUFFICIENT_EVIDENCE'})
+            self.assertEqual(result['tracking']['status'],'INSUFFICIENT_EVIDENCE')
+            self.assertEqual(result['trajectoryPrediction']['status'],'INSUFFICIENT_EVIDENCE')
+            self.assertIn(result['visualAttentionRisk']['level'],{'LOW','MEDIUM','HIGH','UNKNOWN'})
             video=Path(tmp)/'short.avi'
             writer=cv2.VideoWriter(str(video),cv2.VideoWriter_fourcc(*'MJPG'),10,(640,360))
             self.assertTrue(writer.isOpened())
@@ -31,6 +35,7 @@ class InferenceTests(unittest.TestCase):
             self.assertEqual(result['processedFrames'],3)
             self.assertEqual(result['totalFrames'],3)
             self.assertGreater(result['frameLatencyP95Seconds'],0)
+            self.assertIn(result['tracking']['status'],{'AVAILABLE','INSUFFICIENT_EVIDENCE'})
     def test_invalid_image_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             image=Path(tmp)/'bad.jpg';image.write_text('not an image')
