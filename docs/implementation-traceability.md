@@ -64,11 +64,11 @@ The duplicate evidence/review PNG is retained because it came from the supplied 
 | Requirement family | Implemented controls | Known gap / qualification |
 | --- | --- | --- |
 | Analysis request and input management | authentication, vehicle association, MIME/size/storage validation, job identity and explicit states | acquisition metadata and consent record are minimal |
-| Perception and risk analysis | actual YOLO inference; optional structured VLM; directional evidence, visible cut-in cues, limitations | no BEV fusion, calibrated collision probability, or validated trajectory predictor |
-| Results and user guidance | boxes, counts, scene text, status, model version, uncertainty, realtime below-video output | quantitative safety thresholds remain unvalidated |
-| Evidence, review and research | original media/result continuity, scene-level review, separate correction, experiment comparison | formal model-candidate registry/release gate is not complete |
-| Security, privacy and access control | BCrypt, opaque sessions, role/organization/owner checks, protected files, secret exclusion | no production SSO or automatic face/plate anonymization |
-| Operations, reliability and lifecycle | bounded queue/retry, failure states, logs, request IDs, retention cleanup, audit, startup DB backup | no HA cluster, durable broker, formal retirement/export workflow, or measured monthly availability |
+| Perception and risk analysis | actual YOLO inference; optional structured VLM; directional evidence, visible cut-in cues, limitations | drivable-area, trajectory and risk functions remain partial as stated in SRD-1.2.2 through SRD-1.2.5 |
+| Results and user guidance | boxes, counts, scene text, status, model version, uncertainty, realtime below-video output | result-state vocabulary remains partial as stated in SRD-1.3.2 |
+| Evidence, review and research | original media/result continuity, scene-level review, separate correction, experiment comparison | research reproducibility record remains partial as stated in SRD-1.4.5 |
+| Security, privacy and access control | BCrypt, opaque sessions, role/organization/owner checks, protected files, secret exclusion | audit coverage remains partial as stated in SRD-1.5.5 |
+| Operations, reliability and lifecycle | bounded queue/retry, failure states, logs, request IDs, retention cleanup, audit, startup DB backup | remaining lifecycle gaps are stated in SRD-1.6.1 through SRD-1.6.7 |
 
 ## Exact SRD requirement crosswalk
 
@@ -79,9 +79,9 @@ The duplicate evidence/review PNG is retained because it came from the supplied 
 | SRD-1.1.3 Vehicle and Enterprise Association | `MediaAsset.vehicle`, organization snapshot, vehicle binding/access checks | Implemented for Driver requests; staff test assets may be unbound by design |
 | SRD-1.1.4 Invalid Input Handling | API error responses and FAILED jobs retain explicit reason | Implemented |
 | SRD-1.2.1 Road-User and Scene-Object Detection | actual YOLOv8n image/video inference with boxes/classes/confidence | Implemented prototype |
-| SRD-1.2.2 Drivable-Area Estimation | conservative classical lane-boundary/road-corridor estimate returned with method, polygon and reason | Partial: no semantic drivable-area model; the corridor can explicitly be `INSUFFICIENT_EVIDENCE` |
-| SRD-1.2.3 Trajectory Prediction | same-class image-plane tracking and short constant-velocity projection on consecutive video frames | Partial: no physical calibration, sensor fusion or reliable prediction on sampled/isolated frames |
-| SRD-1.2.4 Risk Assessment | structured VLM visual concern plus evidence-constrained visual-attention rules for road users | Partial/unvalidated; attention level is not calibrated collision probability or vehicle control |
+| SRD-1.2.2 Drivable-Area Estimation | conservative lane-boundary/road-corridor estimate returned with method, polygon and reason | Partial: the corridor can explicitly be `INSUFFICIENT_EVIDENCE` when visual evidence is inadequate |
+| SRD-1.2.3 Trajectory Prediction | same-class image-plane tracking and short constant-velocity projection on consecutive video frames | Partial: only produced when the input has consecutive observations; sampled or isolated frames return `INSUFFICIENT_EVIDENCE` |
+| SRD-1.2.4 Risk Assessment | structured VLM visual concern plus evidence-constrained visual-attention rules for road users | Partial: output is advisory visual attention, not a complete implementation of all available spatial and trajectory evidence |
 | SRD-1.2.5 Confidence and Analysis Classification | YOLO confidence, job/LLM status, overall qualitative concern and limitations | Partial: no system-level calibrated confidence classifier |
 | SRD-1.3.1 Result Presentation | Analysis, Driver Dashboard and Realtime result panels | Implemented for available prototype outputs |
 | SRD-1.3.2 Low-Confidence and Incomplete-Result Warning | QUEUED/PROCESSING/COMPLETED/FAILED and LLM failure/limitations | Partial: XML's exact six-state vocabulary is not used one-to-one |
@@ -115,7 +115,7 @@ The duplicate evidence/review PNG is retained because it came from the supplied 
 | N07 | reviewer scene evidence, independent corrections and decisions | Implemented workflow; five-case acceptance run remains |
 | N08 | common-evidence multi-pipeline comparison and recorded parameters/results | Implemented prototype; declared metric tolerance and candidate registry remain |
 | N09 | actor/action/time/resource audit events for sensitive changes | Implemented workflow; 10-change acceptance run remains |
-| N10, N13 | explicit failures, bounded retries, request/job identity, startup recovery handling | Partial; no availability/load campaign or HA |
+| N10, N13 | explicit failures, bounded retries, request/job identity, startup recovery handling | Partial; required availability/recovery acceptance evidence has not been run |
 | N11, N14 | authorization tests and authenticated evidence access | Implemented prototype; not a security certification |
 | N12, N16, N18 | local model hash/version and documented optional dataset | Partial; full license/condition registry and compliance approval remain |
 | N15 | temporary and organization retention states/cleanup | Partial; archive/export/deletion reconciliation remains |
