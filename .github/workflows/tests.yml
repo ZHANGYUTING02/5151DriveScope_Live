@@ -10,7 +10,8 @@ jobs:
       # Use CPU-only PyTorch on the hosted runner; the default PyPI wheel
       # pulls several GB of CUDA libraries and exhausts the runner disk.
       - run: pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchvision==0.23.0
-      - run: pip install --no-cache-dir -r worker/requirements.txt pytest
+      - run: grep -Ev '^(torch|torchvision)==' worker/requirements.txt > /tmp/worker-requirements-no-torch.txt
+      - run: pip install --no-cache-dir -r /tmp/worker-requirements-no-torch.txt pytest
       - run: pytest -q tests/test_functional_requirements.py worker/tests
   backend:
     runs-on: ubuntu-latest
