@@ -17,7 +17,7 @@ Repository documentation preserves the model identifiers instead of inventing a 
 - **Implementation crosswalk:** requirement/diagram → UI → API → code → evidence in [docs/implementation-traceability.md](docs/implementation-traceability.md).
 - **Original report:** [Team 10 Business and Mission Analysis](docs/team10-business-mission-analysis.pdf).
 
-The committed native baseline is `innoslate-project-814-2026-10-29.xml` (Innoslate XSD 4.0 / LML 4.95, SHA-256 `8613d53ee05925e766424a8f6f9bd2f751f05e69db3494999b24c775e61f658c`). It contains 1,145 entities, including 132 requirements and 492 actions. To update it, export the current project XML and diagrams from Innoslate, place them under `docs/innoslate-exports/`, run `python scripts/check_innoslate_traceability.py`, and update the crosswalk in the same commit. Do not silently renumber A.*, I*, SND-*, SRD-*, AD-* or UC.* identifiers.
+The committed native baseline is `innoslate-project-814-2026-11-02.xml` (Innoslate XSD 4.0 / LML 4.95, SHA-256 `9a16531480109b826f9f50adb64ce816e756ce5ca7d5b6f5a99aabd6d0a69307`). It contains 1,270 entities, including 150 requirements and 516 actions. To update it, export the current project XML and diagrams from Innoslate, place them under `docs/innoslate-exports/`, run `python scripts/check_innoslate_traceability.py`, and update the crosswalk in the same commit. Do not silently renumber A.*, I*, SND-*, SRD-*, AD-* or UC.* identifiers.
 
 ## Implemented workflow
 

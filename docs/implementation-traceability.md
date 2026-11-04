@@ -1,16 +1,16 @@
 # Innoslate-to-Implementation Traceability
 
-Baseline: [Team 10 Innoslate project 814](https://cloud.innoslate.com/cornell/p/814/dashboard), native export `innoslate-project-814-2026-10-29.xml`, the Team 10 Business and Mission Analysis, and the diagram exports in this repository. This crosswalk distinguishes **implemented**, **partial**, and **not implemented** behavior; a UI label alone is not verification evidence.
+Baseline: [Team 10 Innoslate project 814](https://cloud.innoslate.com/cornell/p/814/dashboard), native export `innoslate-project-814-2026-11-02.xml`, the Team 10 Business and Mission Analysis, and the diagram exports in this repository. This crosswalk distinguishes **implemented**, **partial**, and **not implemented** behavior; a UI label alone is not verification evidence.
 
 ## Native XML baseline
 
 | Property | Value |
 | --- | --- |
-| Export timestamp | 2026-10-29 17:47:37 |
+| Export timestamp | 2026-11-02 19:13:32 |
 | Innoslate schema | XSD 4.0; LML 4.95 |
-| SHA-256 | `8613d53ee05925e766424a8f6f9bd2f751f05e69db3494999b24c775e61f658c` |
-| Entity inventory | 1,145 entities; 132 Requirements; 492 Actions; 120 Assets |
-| Model inventory | 97 XML diagram definitions; 6,408 relationships |
+| SHA-256 | `9a16531480109b826f9f50adb64ce816e756ce5ca7d5b6f5a99aabd6d0a69307` |
+| Entity inventory | 1,270 entities; 150 Requirements; 516 Actions; 150 Assets |
+| Model inventory | Updated native XML export |
 | Traceability check | `python scripts/check_innoslate_traceability.py` |
 
 The XML contains some legacy/duplicate presentation entities and unnumbered placeholders. Traceability is keyed by the stable model numbers (for example `SRD-1.4.3`, `A.0`, `UC.1.*`) rather than transient numeric database IDs.
