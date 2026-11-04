@@ -29,7 +29,7 @@ const visibleMenuItems = computed<MenuItem[]>(() => {
   if(authStore.user?.role==='ADMIN')items.push({label:'LLM Settings',path:'/admin/llm',icon:'◇'})
   if (authStore.user?.role === 'DRIVER' || authStore.user?.role === 'ADMIN') items.push({label:'Vehicles and Binding',path:'/app/vehicles',icon:'▦'})
   items.push({label:'Simulated Scenes',path:'/app/dataset',icon:'▣'}, {label:'Feedback and Notices',path:'/app/reviews',icon:'✓'})
-  if (['ADMIN','ENTERPRISE_ADMIN'].includes(authStore.user?.role || '')) items.push({label:'Organization and Audit',path:'/app/organization',icon:'♙'})
+  if (['ADMIN','ENTERPRISE_ADMIN'].includes(authStore.user?.role || '')) items.push({label:'Users and Organization',path:'/app/organization',icon:'♙'})
   return items
 })
 async function leave(): Promise<void> { try { await logout() } finally { await router.push('/login') } }

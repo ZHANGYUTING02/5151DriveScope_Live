@@ -7,7 +7,7 @@ const routes: RouteRecordRaw[] = [
     path: '/app', component: () => import('./components/Layout.vue'), meta: { requiresAuth: true },
     children: [
       { path: '', name: 'Workspace', component: () => import('./views/client/Workspace.vue') },
-      { path: 'realtime', component: () => import('./views/client/Realtime.vue') },
+      { path: 'realtime', component: () => import('./views/client/RealtimeFast.vue') },
       { path: 'dataset', component: () => import('./views/client/Dataset.vue') },
       { path: 'reviews', component: () => import('./views/client/Reviews.vue') },
       { path: 'review-workbench', component: () => import('./views/client/ReviewWorkbench.vue'), meta: { roles: ['REVIEWER'] } },

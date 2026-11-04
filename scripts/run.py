@@ -43,9 +43,9 @@ if not python.exists():raise SystemExit('Set up worker/.venv using worker/requir
 subprocess.run([sys.executable,str(ROOT/'scripts/migrate_database.py')],check=True)
 services=[]
 ollama=Path('/Applications/Ollama.app/Contents/Resources/ollama')
-if ollama.exists() and free(11434):
+if ollama.exists() and free(11434) and os.environ.get('DRIVESCOPE_SKIP_OLLAMA') != '1':
     services.append(('ollama',[str(ollama),'serve'],ROOT,'http://127.0.0.1:11434/api/tags'))
-services += [('worker',[str(python),str(ROOT/'worker/server.py')],ROOT,'http://127.0.0.1:8090/health'),('backend',['mvn','-o','-Dmaven.repo.local=.m2','spring-boot:run'],ROOT/'backend','http://127.0.0.1:8080/api/health'),('frontend',['npm','run','dev','--','--host','127.0.0.1','--strictPort'],ROOT/'frontend','http://127.0.0.1:5173')]
+services += [('worker',[str(python),str(ROOT/'worker/server.py')],ROOT,'http://127.0.0.1:8090/health'),('backend',['mvn','-Dmaven.repo.local=.m2','spring-boot:run'],ROOT/'backend','http://127.0.0.1:8080/api/health'),('frontend',['npm','run','dev','--','--host','127.0.0.1','--strictPort'],ROOT/'frontend','http://127.0.0.1:5173')]
 pids={};processes=[]
 for name,cmd,cwd,url in services:
     with (RUNTIME/(name+'.log')).open('a') as log:

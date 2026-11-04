@@ -160,7 +160,7 @@ def openai_output_text(envelope):
     raise ValueError('OpenAI response did not contain output text')
 
 
-def analyze_scene(path, yolo):
+def analyze_scene(path, yolo, model_override=None):
     c = config()
     if not status()['ready']:
         return {'status': 'NOT_CONFIGURED', 'error': 'LLM is not configured or enabled. Ask a platform admin to open LLM settings.'}
@@ -198,8 +198,9 @@ def analyze_scene(path, yolo):
         encoded_images.append(base64.b64encode(data).decode())
         image_value = data_url if openai else {'url': data_url}
         content.extend([{'type': text_type, 'text': f'Sampled frame index {index}'}, {'type': image_type, 'image_url': image_value}])
+    selected_model = model_override or c['model']
     if c['provider'] == 'ollama':
-        body = {'model': c['model'], 'messages': [{'role': 'system', 'content': PROMPT}, {'role': 'user', 'content': counts_text, 'images': encoded_images}], 'stream': False, 'format': OUTPUT_SCHEMA, 'options': {'temperature': 0.1, 'num_predict': 1600}}
+        body = {'model': selected_model, 'messages': [{'role': 'system', 'content': PROMPT}, {'role': 'user', 'content': counts_text, 'images': encoded_images}], 'stream': False, 'format': OUTPUT_SCHEMA, 'options': {'temperature': 0.1, 'num_predict': 1600}}
         request_url = 'http://127.0.0.1:11434/api/chat'
     elif openai:
         body = {'model': c['model'], 'instructions': PROMPT, 'input': [{'role': 'user', 'content': content}], 'max_output_tokens': 1600}
@@ -224,7 +225,7 @@ def analyze_scene(path, yolo):
             response_text = openai_output_text(envelope) if openai else envelope['choices'][0]['message']['content']
             usage = envelope.get('usage', {})
         answer = validate_output(response_text)
-        return {'status': 'COMPLETED', 'provider': c['provider'], 'model': envelope.get('model', c['model']), 'requestedModel': c['model'], 'sampledFrames': len(pictures), 'elapsedSeconds': round(time.monotonic() - started, 3), 'answer': answer, 'usage': usage}
+        return {'status': 'COMPLETED', 'provider': c['provider'], 'model': envelope.get('model', selected_model), 'requestedModel': selected_model, 'sampledFrames': len(pictures), 'elapsedSeconds': round(time.monotonic() - started, 3), 'answer': answer, 'usage': usage}
     except urllib.error.HTTPError as exc:
         # Never return provider response bodies, which may contain account identifiers.
         return {'status': 'FAILED', 'error': f'LLM endpoint returned HTTP {exc.code}. Check model permissions, quota, and credentials.'}

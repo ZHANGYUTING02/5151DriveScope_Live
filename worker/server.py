@@ -40,6 +40,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
 MODEL.predict(np.zeros((640, 640, 3), dtype=np.uint8), device='cpu', verbose=False)
 
 ROAD_USERS = {'car', 'truck', 'bus', 'motorcycle', 'bicycle', 'person'}
+OLLAMA_MODEL_BY_PIPELINE = {'yolo-llm': 'gemma3:4b', 'yolo-llm-gemma3': 'gemma3:4b', 'yolo-llm-qwen25vl': 'qwen2.5vl:3b'}
 
 def road_geometry(image):
     """Return a conservative classical lane/road corridor estimate, or insufficient evidence."""
@@ -119,8 +120,16 @@ def attention_risk(frame_detections, geometry, trajectories):
     return {'status':'AVAILABLE','level':level,'reason':('A vulnerable road user occupies the lower image region.' if high else 'At least one continuous track has a short image-plane projection.' if dynamic else 'Objects are visible, but no supported immediate visual-attention cue was found.'),'method':'visual-attention-rules-v1','limitations':'This is not a collision probability, control decision, or validated safety score.'}
 
 def analyze(path):
+    """Execute F2.2 Analyze Perception and Trajectories.
+
+    ICOM contract: input=validated road-scene media; control=F2.2, approved
+    model/configuration, confidence and sampling limits; mechanism=C.1.2
+    Perception and Tracking Engine (YOLO/tracking runtime); output=detections,
+    tracks, candidate trajectories and processing metadata for F2.3/F2.4.
+    Requirement anchors: 3.2.1, 3.2.2, 3.2.3, 3.2.5.
+    """
     start = time.monotonic()
-    detections, counts, timings, tracks = [], Counter(), [], {}
+    detections, counts, timings, tracks, frame_summaries = [], Counter(), [], {}, []
     next_track, last_geometry, last_frame_detections = [1], None, []
     is_video = path.suffix.lower() in {'.mp4', '.mov', '.avi'}
     frames = 0
@@ -163,6 +172,7 @@ def analyze(path):
             attach_tracks(frame_detections, current_frame, tracks, next_track)
             if len(detections) < 500: detections.extend(frame_detections[:500-len(detections)])
             last_frame_detections, last_geometry = frame_detections, road_geometry(image)
+            frame_summaries.append({'frame': current_frame, 'detections': len(frame_detections), 'labels': dict(Counter(item['label'] for item in frame_detections)), 'averageConfidence': round(float(np.mean([item['confidence'] for item in frame_detections])), 4) if frame_detections else 0, 'roadGeometryStatus': last_geometry.get('status')})
             frames += 1
             timings.append(time.monotonic() - frame_start)
             if capture is None:
@@ -174,7 +184,7 @@ def analyze(path):
         raise ValueError('No decodable frames')
     sampled = sample_indices is not None
     tracking=track_summary(tracks,sampled); trajectories=trajectory_summary(tracks,sampled); risk=attention_risk(last_frame_detections,last_geometry or {},trajectories)
-    return {'mode': 'yolo-inference', 'modelVersion': VERSION, 'detections': detections, 'detectionCounts': dict(counts), 'processedFrames': frames, 'totalFrames': total_frames, 'samplingMode': 'uniform' if sampled else 'all-frames', 'samplingCoverage': 'full-video' if sampled else 'complete', 'roadGeometry':last_geometry,'tracking':tracking,'trajectoryPrediction':trajectories,'visualAttentionRisk':risk,'elapsedSeconds': round(time.monotonic() - start, 3), 'frameLatencyP95Seconds': round(float(np.percentile(timings, 95)), 3), 'detectionDetailsTruncated': sum(counts.values()) > 500, 'notice': ('Long video analyzed using uniformly sampled frames across the full recording; counts are cumulative over sampled frames, not unique objects. Tracking and trajectory prediction intentionally report insufficient evidence for this sampling mode.' if sampled else 'YOLO detection with conservative lane-boundary geometry, same-class image tracking, and short image-plane projection when temporal evidence is sufficient. It is advisory only, not a driving-control or calibrated collision-risk system.')}
+    return {'mode': 'yolo-inference', 'modelVersion': VERSION, 'detections': detections, 'frameSummaries': frame_summaries, 'detectionCounts': dict(counts), 'processedFrames': frames, 'totalFrames': total_frames, 'samplingMode': 'uniform' if sampled else 'all-frames', 'samplingCoverage': 'full-video' if sampled else 'complete', 'roadGeometry':last_geometry,'tracking':tracking,'trajectoryPrediction':trajectories,'visualAttentionRisk':risk,'elapsedSeconds': round(time.monotonic() - start, 3), 'frameLatencyP95Seconds': round(float(np.percentile(timings, 95)), 3), 'detectionDetailsTruncated': sum(counts.values()) > 500, 'notice': ('Long video analyzed using uniformly sampled frames across the full recording; counts are cumulative over sampled frames, not unique objects. Per-frame output is available in frameSummaries.' if sampled else 'YOLO detection with per-frame summaries, conservative lane-boundary geometry, same-class image tracking, and short image-plane projection when temporal evidence is sufficient. It is advisory only, not a driving-control or calibrated collision-risk system.')}
 
 class Handler(BaseHTTPRequestHandler):
     def respond(self, status, payload):
@@ -217,13 +227,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError('Input path outside storage or file missing')
             job_id = str(request.get('jobId', ''))
             # Cache key includes immutable input identity, preventing accidental mismatched replay.
-            use_llm = request.get('modelKey') == 'yolo-llm'
+            use_llm = request.get('modelKey') in OLLAMA_MODEL_BY_PIPELINE
             key = (job_id, str(path), path.stat().st_mtime_ns, use_llm)
             result = CACHE.get(key)
             if result is None:
                 result = analyze(path)
                 if use_llm:
-                    result['llm'] = llm_adapter.analyze_scene(path, result)
+                    result['llm'] = llm_adapter.analyze_scene(path, result, OLLAMA_MODEL_BY_PIPELINE.get(request.get('modelKey')))
                     result['notice'] = 'Real YOLO detection + LLM scene interpretation for sampled frames. Use LLM status to judge endpoint success; this is not autonomous-driving control or deterministic risk prediction.'
                 CACHE[key] = result
                 while len(CACHE) > 32:

@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info:
+  title: DriveScope Live internal analysis contract
+  version: 1.0.0
+  description: F2.2 internal flow contract between orchestration and the physical worker.
+paths:
+  /infer:
+    post:
+      summary: Analyze perception and trajectories (F2.2)
+      description: C.1.1 sends validated media to C.1.2; output flows to F2.3/F2.4.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path, jobId, requestId]
+              properties:
+                path: {type: string, description: Validated media path inside storage}
+                jobId: {type: string}
+                requestId: {type: string}
+                modelKey: {type: string, enum: [yolov8n, yolo-llm]}
+      responses:
+        '200':
+          description: Detection, tracking, trajectory and limitation evidence
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PerceptionResult'}
+        '422': {description: Invalid or undecodable input}
+        '503': {description: Worker busy}
+components:
+  schemas:
+    PerceptionResult:
+      type: object
+      required: [modelVersion, detections, tracking, trajectoryPrediction, notice]
+      properties:
+        modelVersion: {type: string}
+        detections: {type: array, items: {type: object}}
+        tracking: {type: object}
+        trajectoryPrediction: {type: object}
+        roadGeometry: {type: object}
+        visualAttentionRisk: {type: object}
+        notice: {type: string}
