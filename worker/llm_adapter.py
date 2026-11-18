@@ -18,6 +18,7 @@ PROVIDERS = {
     'ollama': ('Ollama (local)', 'http://127.0.0.1:11434/v1'),
     'ark': ('Doubao / Volcano Ark', 'https://ark.cn-beijing.volces.com/api/v3'),
     'qwen': ('Qwen', 'https://dashscope.aliyuncs.com/compatible-mode/v1'),
+    'nvidia': ('NVIDIA NIM', 'https://integrate.api.nvidia.com/v1'),
     'local': ('Local vLLM', 'http://127.0.0.1:8000/v1'),
 }
 CONFIG_LOCK = threading.RLock()
@@ -49,6 +50,9 @@ OUTPUT_SCHEMA = {'type': 'object', 'properties': {
 
 def config():
     with CONFIG_LOCK:
+        # Deployment secrets can override the local admin file without being persisted.
+        if os.environ.get('DRIVESCOPE_LLM_PROVIDER') == 'nvidia' and os.environ.get('NVIDIA_API_KEY'):
+            return {'provider': 'nvidia', 'model': os.environ.get('DRIVESCOPE_LLM_MODEL') or os.environ.get('NVIDIA_MODEL', 'meta/llama-3.2-11b-vision-instruct'), 'apiKey': os.environ['NVIDIA_API_KEY'], 'enabled': True}
         if CONFIG_FILE.is_file():
             return json.loads(CONFIG_FILE.read_text())
         provider = os.environ.get('DRIVESCOPE_LLM_PROVIDER', 'ark')
@@ -60,6 +64,9 @@ def config():
         elif provider == 'qwen':
             model = os.environ.get('DRIVESCOPE_LLM_MODEL') or os.environ.get('QWEN_MODEL_NAME', '')
             key = os.environ.get('QWEN_API_KEY', '')
+        elif provider == 'nvidia':
+            model = os.environ.get('DRIVESCOPE_LLM_MODEL') or os.environ.get('NVIDIA_MODEL', 'meta/llama-3.2-11b-vision-instruct')
+            key = os.environ.get('NVIDIA_API_KEY', '')
         return {'provider': provider, 'model': model, 'apiKey': key, 'enabled': bool(model and (key or provider in {'local', 'ollama'}))}
 
 

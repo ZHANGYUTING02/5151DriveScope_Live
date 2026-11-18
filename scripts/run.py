@@ -27,7 +27,7 @@ def stop():
             if any(k in cmd for k in ['worker/server.py','spring-boot:run','npm run dev','ollama serve']):
                 os.killpg(pid,signal.SIGTERM)
                 print('Stopped',name,pid)
-        except (ProcessLookupError,subprocess.CalledProcessError):pass
+        except (ProcessLookupError,subprocess.CalledProcessError,PermissionError):pass
     PIDFILE.unlink(missing_ok=True)
 
 if len(sys.argv)>1 and sys.argv[1]=='stop':stop();raise SystemExit
@@ -36,6 +36,10 @@ if len(sys.argv)>1 and sys.argv[1]=='restart':
     for _ in range(40):
         if all(free(port) for port in [8090,8080,5173]):break
         time.sleep(.25)
+    # Tomcat can release its listening socket just before H2 releases the
+    # embedded database file lock. Give shutdown hooks time to finish before
+    # the migration opens the same database.
+    time.sleep(1.5)
 for port in [8090,8080,5173]:
     if not free(port):raise SystemExit(f'Port {port} is already in use. Stop the previous instance first.')
 python=ROOT/'worker/.venv/bin/python'

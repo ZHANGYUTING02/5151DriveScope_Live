@@ -20,3 +20,7 @@ backups/
 *.mov
 *.avi
 *.tar
+.m2/
+artifacts/
+worker/models/clrnet/
+worker/models/*.zip

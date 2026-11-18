@@ -7,6 +7,7 @@ const assets=ref<Asset[]>([]), selectedAsset=ref(''), file=ref<File>(), input=re
 const asset=computed(()=>assets.value.find(a=>a.id===selectedAsset.value))
 const algorithms=computed(()=>[
  {key:'yolov8n',name:'YOLOv8n Detection',description:'Object boxes, labels, confidence, and counts.',allowed:true},
+ {key:'clrnet-yolov8n',name:'CLRNet DLA34 Lane Detection',description:'Official CLRNet CULane checkpoint on the same image; reports lane count and lane evidence.',allowed:true},
  {key:'yolo-llm-gemma3',name:'YOLO + Gemma 3 4B',description:'YOLO detections plus Gemma 3 local scene and risk interpretation.',allowed:true},
  {key:'yolo-llm-qwen25vl',name:'YOLO + Qwen2.5-VL 3B',description:'YOLO detections plus Qwen2.5-VL local scene and risk interpretation.',allowed:true},
  {key:'dataset-ground-truth',name:'Simulated Scene Reference',description:'Reference label statistics for a synchronized simulated scene.',allowed:asset.value?.type==='NUSCENES_SCENE'&&!file.value},

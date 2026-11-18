@@ -20,6 +20,9 @@ export const analysisApi = {
   create: (assetId: string, modelKey: string) => request<Job>('/jobs', { method: 'POST', body: JSON.stringify({ assetId, modelKey }) }),
   get: (id: string) => request<Job>(`/jobs/${id}`),
 }
+export const realtimeApi = {
+  frame: (assetId: string) => request<any>('/realtime/frame', { method: 'POST', body: JSON.stringify({ assetId }) }),
+}
 export const adminApi = {
   overview: () => request<Record<string, number | string>>('/admin/overview'),
   users: () => request<User[]>('/admin/users'),
