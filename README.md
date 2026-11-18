@@ -55,8 +55,8 @@ Browser → Spring Boot API → authenticated storage / H2
 Install Java 17, Maven, Node.js/npm, and Python 3.10+. Ollama is optional.
 
 ```bash
-git clone https://github.com/sysen5151-fall2026/Team10.git
-cd Team10
+git clone https://github.com/ZHANGYUTING02/5151DriveScope_Live.git
+cd 5151DriveScope_Live
 
 cd frontend
 npm ci
@@ -109,11 +109,33 @@ These credentials are local demonstrations only and must not be used for deploym
 
 - Images and videos execute real YOLOv8n inference; results are not fixed mock detections.
 - Long uploaded videos are uniformly sampled across the complete recording (up to 180 representative frames) and report `processedFrames`, `totalFrames`, `samplingMode`, coverage, latency, and cumulative sampled-frame counts.
-- Realtime Analysis plays a camera/local video and submits one sampled frame at a time. The latest boxes, counts, processing phase, text guidance, directional evidence, highest visual concern, and cut-in cues appear below the video.
+- Realtime Analysis continuously plays a local video and sends the latest sampled frame to the synchronous `/api/realtime/frame` endpoint. YOLO boxes and confidence labels are overlaid on the playing video. Actual update frequency depends on CPU load and the configured sampling interval; this is not guaranteed native-video-frame-rate inference.
+- `Sampled Lane Frames` retains selected timestamped images for background CLRNet lane detection and local vision-LLM interpretation. Each card shows separate processing states, predicted lane lines when available, and an English summary with expandable structured analysis. Model failures and insufficient lane evidence are shown explicitly.
+- CLRNet uses the official CULane DLA34 checkpoint with CPU adaptations. Its preprocessing crops the upper image using the checkpoint configuration, resizes the remaining BGR image, and scales pixels to `[0, 1]`. Classical OpenCV lane estimates are labeled separately from CLRNet predictions.
 - Vision-LLM interpretation is optional. Local Ollama can use `gemma3:4b`; cloud providers require their own API credentials. A ChatGPT subscription is not an API credential.
 - LLM output is evidence-grounded guidance with explicit uncertainty. A single frame cannot establish intent, speed, future cut-in, or calibrated safety probability.
 
 Configure LLM access as `admin` at <http://127.0.0.1:5173/admin/llm>. Secrets are stored only in `.local/llm.json` (ignored by Git), never returned to the browser, and never committed.
+
+### CLRNet and local LLM setup
+
+CLRNet source and its license are included under `worker/third_party/CLRNet`. Download the official CULane DLA34 checkpoint using the links in [the upstream README](worker/third_party/CLRNet/README.md), and place it at `worker/models/clrnet/culane_dla34.pth`. This large weight file is not included in Git. Restart the worker after installing it.
+
+For local image interpretation, install Ollama and download a vision model:
+
+```bash
+ollama pull gemma3:4b
+```
+
+In the admin LLM settings, select Ollama, set `gemma3:4b`, and enable it. During a video demonstration, selected sampled frames run CLRNet followed by LLM interpretation in the background. LLM generation releases the CV worker lock so YOLO requests can continue. Language-model descriptions can contain errors and should be checked against the image.
+
+### Five-minute product demo
+
+1. Show this README and the repository, then log in as `driver` and select a bound demonstration vehicle.
+2. Open Realtime Analysis, choose a local road video, and start analysis. Show the playing video with YOLO vehicle boxes and confidence scores.
+3. Scroll to Sampled Lane Frames. Show timestamps, CLRNet lane predictions and status, and the completed local LLM English summary.
+4. Open Simulated Scenes to inspect synchronized six-camera nuScenes imagery when the optional local dataset and prepared artifacts are installed. Prepared artifacts are generated locally and are not included in Git.
+5. Briefly show researcher comparison and the feedback/review workflow. Identify working features and remaining limits, including CPU latency and uncertain lane or language-model predictions.
 
 ## Verification
 
