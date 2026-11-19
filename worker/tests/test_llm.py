@@ -8,6 +8,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import llm_adapter as llm
 
 RISK={'overallLevel':'LOW','overallReason':'No immediate conflict cue','directions':{key:{'level':'LOW','reasons':['No specific conflict cue']} for key in ['left','front','right','rear']}}
+OBS=['Road surface is visible','The frame contains a forward view','Lighting is limited','No depth measurement is available','No continuous motion is observed','The image is synthetic test evidence']
+DIR={key:['No specific object is supported','Insufficient evidence for a directional conflict'] for key in ['left','front','right','rear']}
 
 class LlmTests(unittest.TestCase):
     def setUp(self):
@@ -22,10 +24,16 @@ class LlmTests(unittest.TestCase):
         self.assertEqual(llm.CONFIG_FILE.stat().st_mode & 0o777,0o600)
         with self.assertRaises(ValueError):llm.save_config({'provider':'qwen','model':'other','enabled':True})
     def test_json_validation(self):
-        value={'summary':'Road','observations':['Vehicle'],'concerns':[],'limitations':['Single frame'],'directions':{'left':[],'front':['Vehicle'],'right':[],'rear':[]},'cutInConcerns':['Insufficient evidence'],'riskAssessment':RISK}
+        value={'summary':'Road','observations':OBS,'concerns':['No supported concern'],'limitations':['Single frame'],'directions':DIR,'cutInConcerns':['Insufficient evidence'],'riskAssessment':RISK}
         self.assertEqual(llm.validate_output('```json\n'+json.dumps(value)+'\n```'),value)
         for invalid in ['not json','[]','{"summary":"x"}','{"summary":"x","observations":{},"concerns":[],"limitations":[]}']:
             with self.assertRaises(ValueError):llm.validate_output(invalid)
+    def test_minimum_evidence_lists_are_required(self):
+        base={'summary':'Road','observations':['x']*6,'concerns':['none'],'limitations':['single frame'],'directions':{'left':['x','y'],'front':['x','y'],'right':['x','y'],'rear':['x','y']},'cutInConcerns':['Insufficient evidence'],'riskAssessment':RISK}
+        self.assertEqual(llm.validate_output(json.dumps(base))['summary'],'Road')
+        for key in ['observations','concerns','limitations','cutInConcerns']:
+            bad=dict(base); bad[key]=[]
+            with self.assertRaises(ValueError): llm.validate_output(json.dumps(bad))
     def test_unconfigured_never_calls_provider(self):
         with patch.object(llm.urllib.request,'urlopen') as call:
             self.assertEqual(llm.analyze_scene(Path('unused'),{})['status'],'NOT_CONFIGURED');call.assert_not_called()
@@ -36,7 +44,7 @@ class LlmTests(unittest.TestCase):
     def test_provider_success_and_safe_failure(self):
         llm.save_config({'provider':'ark','model':'test-vision','apiKey':'test-key-not-real','enabled':True})
         image=Path(self.tmp.name)/'image.jpg';cv2.imwrite(str(image),np.zeros((64,64,3),np.uint8))
-        answer={'summary':'Test response','observations':[],'concerns':[],'limitations':['Mock provider for unit tests'],'directions':{'left':[],'front':[],'right':[],'rear':[]},'cutInConcerns':[],'riskAssessment':RISK}
+        answer={'summary':'Test response','observations':OBS,'concerns':['No supported concern'],'limitations':['Mock provider for unit tests'],'directions':DIR,'cutInConcerns':['Insufficient evidence'],'riskAssessment':RISK}
         body=json.dumps({'choices':[{'message':{'content':json.dumps(answer)}}]}).encode()
         with patch.object(llm.urllib.request,'urlopen',return_value=io.BytesIO(body)):
             result=llm.analyze_scene(image,{'detectionCounts':{}})
@@ -47,7 +55,7 @@ class LlmTests(unittest.TestCase):
     def test_openai_responses_vision_request(self):
         llm.save_config({'provider':'openai','model':'test-openai-vision','apiKey':'test-key-not-real','enabled':True})
         image=Path(self.tmp.name)/'image.jpg';cv2.imwrite(str(image),np.zeros((64,64,3),np.uint8))
-        answer={'summary':'Dark image','observations':['The frame is dark'],'concerns':[],'limitations':['Synthetic test image'],'directions':{'left':[],'front':[],'right':[],'rear':[]},'cutInConcerns':['Insufficient evidence'],'riskAssessment':RISK}
+        answer={'summary':'Dark image','observations':OBS,'concerns':['No supported concern'],'limitations':['Synthetic test image'],'directions':DIR,'cutInConcerns':['Insufficient evidence'],'riskAssessment':RISK}
         envelope={'model':'test-openai-vision','output':[{'type':'message','content':[{'type':'output_text','text':json.dumps(answer)}]}]}
         captured={}
         def respond(request,timeout):

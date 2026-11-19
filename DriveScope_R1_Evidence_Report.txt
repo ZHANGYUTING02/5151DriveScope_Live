@@ -1,0 +1,404 @@
+SYSEN 5151 Chapters 11-12
+DriveScope Live Final System Analysis and Risk Assessment Evidence Report
+
+Audit date: 2026-11-18
+Repository: code/drive/5151DriveScope_Live
+Pre-commit HEAD: c1f03ec96c4f019c95637e68849bbdc75e677456
+Earlier baseline commit: e8b8d38e569f797c625b83c1a0b8598f45f421f0
+Branch observed: main
+Upstream observed: team10/main
+Push: NOT PERFORMED
+Merge into final submission branch: NOT VERIFIED; no merge performed
+Working tree: DIRTY because unrelated pre-existing files remain modified/untracked. Verification source/report changes are committed in c1f03ec.
+
+Classification key:
+IMPLEMENTED AND TESTED
+IMPLEMENTED BUT NOT TESTED
+PARTIALLY IMPLEMENTED
+NOT FOUND
+
+FINAL TEST SUMMARY
+
+Python command:
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /tmp/drivescope-venv/bin/pytest -q tests/test_functional_requirements.py worker/tests
+Working directory: repository root
+Final permitted-port execution: 27 passed, 0 failed, 0 skipped, 1 MMCV warning, 4.14 seconds.
+A sandboxed rerun without port permission produced 25 passed and 2 environment errors because local port binding was denied. The permitted-port execution is the valid final result for the complete suite.
+
+Backend command:
+mvn test -q
+Working directory: backend
+Result: 12 passed, 0 failed, 0 errors, 0 skipped.
+Test classes:
+- LlmAccessTests: 2 passed
+- BusinessWorkflowTests: 3 passed
+- AuthAndRoleTests: 2 passed
+- DriveScopeApplicationTests: 1 passed
+- WorkerResultContractTests: 4 passed
+Evidence: backend/target/surefire-reports/TEST-*.xml
+
+Frontend command:
+npm run build
+Working directory: frontend
+Result: PASS. vue-tsc and Vite completed; 73 modules transformed.
+This is build evidence only, not behavioral UI test evidence.
+
+SINGLE-IMAGE MS2 CAMPAIGN
+
+Command:
+/tmp/drivescope-venv/bin/python scripts/run_ms2_worker_campaign.py
+Artifact:
+- artifacts/ms2_worker_campaign/raw.csv
+- artifacts/ms2_worker_campaign/summary.json
+- artifacts/ms2_worker_campaign/MS2-001-*.json through MS2-030-*.json
+
+Input:
+backend/data/storage/builtin/nuscenes/v1.0-mini/samples/CAM_FRONT/n015-2018-11-21-19-38-26+0800__CAM_FRONT__1542800380362460.jpg
+
+Results:
+- runCount: 30
+- uniqueRunIds: 30
+- VALID: 30
+- FAILED: 0
+- tracking INSUFFICIENT_EVIDENCE: 30
+- trajectory INSUFFICIENT_EVIDENCE: 30
+- visual risk AVAILABLE / LOW: 30
+- road geometry AVAILABLE: 30
+- fallbackCount: 0
+- insufficientEvidenceCount: 30
+
+This campaign correctly does not claim temporal tracking or trajectory success because its input is a single still image.
+
+MULTI-FRAME CAMPAIGN
+
+Script:
+scripts/run_multiframe_guardrail_campaign.py
+
+Command:
+/tmp/drivescope-venv/bin/python scripts/run_multiframe_guardrail_campaign.py
+
+Artifacts:
+- artifacts/multiframe_guardrail_campaign/raw.csv
+- artifacts/multiframe_guardrail_campaign/summary.json
+
+Workload:
+- 10 unique run IDs.
+- 3 deterministic observations per run.
+- Same synthetic car at x positions 100, 110, and 120 pixels.
+- Deterministic mock centroid association.
+- modelVersion: deterministic-mock-centroid-v1.
+
+Results:
+- runCount: 10
+- uniqueRunIds: 10
+- tracking AVAILABLE: 10
+- trajectory AVAILABLE: 10
+- predicted image-plane center: [180.0, 100.0] in all runs
+- limitation retained: image-plane trajectory only; no physical speed or collision probability.
+
+This proves the implemented evidence thresholds and deterministic image-plane calculation for the synthetic workload only. It does not prove physical tracking accuracy, collision prediction, safety, or generalization.
+
+GUARDRAIL IMPLEMENTATION AND TEST CLASSIFICATION
+
+1. LLM response validation
+Classification: IMPLEMENTED AND TESTED.
+Evidence:
+- worker/llm_adapter.py:38-48, 106-155, 158-167.
+- Tests in worker/tests/test_llm.py.
+Coverage:
+invalid JSON, non-object JSON, missing summary, empty evidence lists, wrong types, invalid risk level, oversized response, provider envelope errors, timeout, HTTP failure, and secret leakage.
+Behavior:
+returns FAILED; local YOLO results remain available; provider response bodies are not exposed.
+Limitation:
+handwritten validation is not a general JSON Schema implementation.
+
+2. Lane evidence guardrail
+Classification: IMPLEMENTED AND TESTED.
+Evidence:
+- worker/server.py:73-102, 104-117, 138-160.
+- worker/tests/test_independent_guardrails.py.
+Coverage:
+blank frame, insufficient evidence, invalid ONNX shape, fewer than two usable lane lines, and explicit CLRNet unavailable fallback.
+CLRNet fallback result:
+status UNAVAILABLE, method clrnet-unavailable-classical-fallback-v1, warning LANE_MODEL_FALLBACK-equivalent text, classical provenance retained.
+Actual current environment:
+CLRNet PTH loaded successfully and direct execution returned AVAILABLE with method clrnet-pth-dla34-v1 and laneCount 4 for the campaign image.
+The UNAVAILABLE test intentionally patches CLRNET_NET to None; it is a deterministic failure-path test.
+
+3. Tracking and trajectory evidence gate
+Classification: IMPLEMENTED AND TESTED.
+Evidence:
+- worker/server.py:168-202.
+- worker/tests/test_independent_guardrails.py.
+Coverage:
+single observation, two observations, three observations, disappearance/reappearance within association window, and two same-class objects.
+No physical velocity, physical trajectory, or collision probability is emitted by these functions.
+
+4. YOLO confidence threshold
+Classification: IMPLEMENTED AND TESTED.
+Evidence:
+- worker/server.py:254 and 321 use conf=0.25.
+This threshold is not a final advisory reliability threshold.
+
+5. Worker authentication
+Classification: IMPLEMENTED AND TESTED.
+Evidence:
+- worker/server.py:379-389.
+Tests:
+ProviderAndArtifactTests.test_worker_rejects_missing_and_wrong_tokens.
+Missing and incorrect X-Worker-Token return 403.
+
+6. Storage boundary
+Classification: IMPLEMENTED AND TESTED for absolute outside-root rejection.
+Evidence:
+- worker/server.py:406-408.
+Test:
+ProviderAndArtifactTests.test_worker_rejects_paths_outside_storage_before_processing.
+The test patches inference to fail if called, proving rejection occurs before processing.
+Symlink escape and URL-encoded traversal:
+IMPLEMENTED BUT NOT TESTED as separate cases. The endpoint receives a JSON filesystem path and resolves it with Path.resolve(); URL decoding is not performed in this endpoint.
+
+7. Invalid input
+Classification: IMPLEMENTED AND TESTED for corrupt image.
+Evidence:
+- worker/tests/test_inference.py:39-43.
+Corrupt video, MIME/content mismatch, and oversized media:
+IMPLEMENTED BUT NOT TESTED or NOT IMPLEMENTED where no explicit size limit exists. No product-level media size limit was found.
+
+8. Backend-to-worker unavailable path
+Classification: IMPLEMENTED AND TESTED for backend LLM status availability path; PARTIALLY IMPLEMENTED for full persisted CLRNet-unavailable job flow.
+Evidence:
+- backend/src/test/java/com/drivescope/LlmAccessTests.java, method statusRequiresLoginAndReturnsUnavailableExplicitly.
+- backend/src/main/java/com/drivescope/controller/LlmController.java:18-26.
+The test mocks WorkerClient offline behavior and verifies HTTP 503 with ready=false and authenticated access.
+The full async backend AnalysisJob -> worker /infer -> persisted UNAVAILABLE CLRNet result was not independently executed end-to-end; AnalysisService currently treats worker response as a yolo-inference result and persists it as COMPLETED after contract validation. No claim of full browser-to-worker coverage is made.
+
+9. Worker-to-backend response contract
+Classification: IMPLEMENTED AND TESTED.
+Production evidence:
+- backend/src/main/java/com/drivescope/service/AnalysisService.java:38-39 and validateModelResult.
+The contract now checks:
+- mode and detections
+- modelVersion
+- detection label/confidence types and range
+- roadGeometry status/method/reason
+- tracking status/method/reason
+- trajectoryPrediction status/method/reason
+- visualAttentionRisk status/level and enum values.
+Tests:
+- backend/src/test/java/com/drivescope/WorkerResultContractTests.java
+- valid backward-compatible response
+- missing required field
+- wrong type
+- unknown enum
+- invalid risk level
+Unsafe responses fail closed with IllegalArgumentException and are not stored as normal results.
+Schema version:
+NOT FOUND. No explicit schemaVersion field exists.
+
+10. Frontend limitation-state tests
+Classification: NOT FOUND for behavioral component/browser tests.
+Production build is PASS, but no frontend behavioral test infrastructure was found. Do not interpret build success as UI state coverage.
+UI source displays lane status/reason and realtime errors:
+frontend/src/views/client/Realtime.vue:12-19.
+
+11. Provenance and evidence
+Classification: PARTIALLY IMPLEMENTED.
+Evidence:
+- worker/server.py:36-37 creates YOLO SHA-256 modelVersion.
+- worker/server.py:277 and 358 return modelVersion.
+- backend/src/main/java/com/drivescope/service/AnalysisService.java:27-43 records job/request/model/status/result.
+- campaign raw.csv and summary.json record run IDs and model/status fields.
+Tested:
+- model version field presence in inference tests.
+- 30 unique MS2 run IDs.
+- 10 unique multi-frame run IDs.
+- campaign summary internal consistency.
+Not found:
+- universal input hash in every result.
+- explicit evidence linkage object.
+- schema version field.
+
+12. Cross-organization access
+Classification: IMPLEMENTED AND TESTED.
+Tests:
+- BusinessWorkflowTests.organizationIsolationExpiredAssetsAndSessionRevocation.
+- BusinessWorkflowTests.sharedDatasetDoesNotExposeOtherUsersExperiments.
+- BusinessWorkflowTests.vehicleBindingReviewApprovalAndTransfer.
+Evidence:
+- backend/src/main/java/com/drivescope/service/AssetAccessService.java.
+- backend/src/main/java/com/drivescope/service/BusinessAccess.java.
+- ReviewController organization checks.
+Covered:
+direct IDs, content, jobs, files, list enumeration, review operations, and same-organization authorized workflow.
+Result:
+backend authorization tests passed.
+
+13. Secret handling and data egress
+Classification: PARTIALLY IMPLEMENTED.
+IMPLEMENTED AND TESTED:
+- API key not returned in configuration result.
+- provider change cannot reuse another provider key.
+- provider response body not returned on HTTP error.
+- local/unconfigured provider does not call urlopen.
+- timeout result does not expose secret or provider body.
+Evidence:
+worker/llm_adapter.py:81-103, 170-242.
+Tests:
+worker/tests/test_llm.py and worker/tests/test_independent_guardrails.py.
+NOT IMPLEMENTED:
+formal network-egress enforcement and DLP. Application-level secret handling is not equivalent to network DLP.
+
+14. Dependency control
+Classification: PARTIALLY IMPLEMENTED.
+Evidence:
+- worker/requirements.txt has pinned versions.
+- frontend/package-lock.json exists.
+- backend/pom.xml uses Spring Boot parent version 3.3.5.
+NOT FOUND:
+Dependabot, Renovate, or another real dependency monitoring workflow.
+Pinned dependencies and lockfiles are lifecycle control only, not automated monitoring.
+
+TEST FILES AND TEST NAMES
+
+Python:
+- tests/test_functional_requirements.py:
+  test_3_2_1_analyze_returns_detections
+  test_3_2_2_geometry_reports_insufficient_evidence
+  test_3_2_3_tracking_requires_temporal_observations
+  test_3_2_5_result_exposes_status_and_limitations
+- worker/tests/test_inference.py:
+  test_actual_image_and_three_frame_video
+  test_invalid_image_is_rejected
+- worker/tests/test_llm.py:
+  test_json_validation
+  test_minimum_evidence_lists_are_required
+  test_unconfigured_never_calls_provider
+  test_provider_success_and_safe_failure
+  test_openai_responses_vision_request
+  test_secret_is_not_returned_and_provider_change_cannot_reuse_key
+- worker/tests/test_independent_guardrails.py:
+  14 independent guardrail tests covering tracking, trajectory, lane, CLRNet, timeout, schema, authentication, storage, and campaign consistency.
+
+Backend:
+- backend/src/test/java/com/drivescope/LlmAccessTests.java:
+  onlyAdminMayConfigureLlm
+  statusRequiresLoginAndReturnsUnavailableExplicitly
+- backend/src/test/java/com/drivescope/BusinessWorkflowTests.java:
+  vehicleBindingReviewApprovalAndTransfer
+  organizationIsolationExpiredAssetsAndSessionRevocation
+  sharedDatasetDoesNotExposeOtherUsersExperiments
+- backend/src/test/java/com/drivescope/WorkerResultContractTests.java:
+  validBackwardCompatibleWorkerResultPasses
+  missingRequiredRoadGeometryFieldFailsClosed
+  wrongTypeAndUnknownEnumFailClosed
+  invalidRiskLevelFailsClosed
+
+MODIFIED FILES FOR THIS VERIFICATION WORK
+
+- worker/llm_adapter.py: enforce required minimum evidence list sizes and non-empty strings.
+- worker/tests/test_llm.py: align valid mock responses with evidence contract and add minimum-evidence test.
+- worker/tests/test_independent_guardrails.py: add independent guardrail, timeout, authentication, and storage-boundary tests.
+- scripts/run_ms2_worker_campaign.py: persist per-run model/status/fallback/insufficient-evidence fields and generate summary.json.
+- scripts/run_multiframe_guardrail_campaign.py: add deterministic 10-run multi-frame tracking/trajectory campaign.
+- backend/src/main/java/com/drivescope/service/AnalysisService.java: add worker-result contract validation for required states, methods, reasons, and enums.
+- backend/src/test/java/com/drivescope/WorkerResultContractTests.java: add contract/schema-drift tests.
+- DriveScope_R1_Evidence_Report.txt: consolidated final report.
+
+Unrelated pre-existing changes preserved:
+- .github/workflows/tests.yml
+- worker/third_party/CLRNet/clrnet/utils/config.py
+- pre-existing Chinese report/docx files
+- pre-existing verification/pages and project-running.png
+
+INNOSLATE TRACEABILITY
+
+R1 advisory evidence requirement:
+Function/Action: validate_output, analyze_scene.
+Asset/Component: worker/llm_adapter.py.
+Risk: unsupported LLM advisory.
+Verification: test_json_validation, test_minimum_evidence_lists_are_required, timeout tests.
+
+Lane evidence requirement:
+Function/Action: road_geometry, clrnet_geometry.
+Asset/Component: worker/server.py.
+Risk: false lane corridor or unsupported overtaking guidance.
+Verification: independent lane/CLRNet tests.
+
+Temporal evidence requirement:
+Function/Action: track_summary, trajectory_summary.
+Asset/Component: worker tracking branch.
+Risk: unsupported motion/trajectory claim.
+Verification: independent tracking tests and multiframe campaign.
+
+Worker contract requirement:
+Function/Action: validateModelResult.
+Asset/Component: AnalysisService.
+Risk: schema drift displayed as normal result.
+Verification: WorkerResultContractTests.
+
+Availability requirement:
+Function/Action: LlmController.status, analyze_scene.
+Asset/Component: WorkerClient/LLM provider.
+Risk: unavailable provider interpreted as completed advisory.
+Verification: statusRequiresLoginAndReturnsUnavailableExplicitly and timeout test.
+
+Storage security requirement:
+Function/Action: worker /infer path boundary.
+Asset/Component: STORAGE.
+Risk: path traversal or unauthorized file access.
+Verification: worker token and outside-root tests.
+
+Tenant isolation requirement:
+Function/Action: AssetAccessService, BusinessAccess, ReviewController.
+Asset/Component: organization-scoped assets/jobs/reviews.
+Risk: cross-organization data exposure.
+Verification: AuthAndRoleTests and BusinessWorkflowTests.
+
+REPORT-READY ENGLISH PARAGRAPHS
+
+Guardrail Implementation
+
+DriveScope Live implements multiple guardrails against presenting unsupported advisory output as dependable. The worker requires minimum evidence for LLM observations and directions, validates response types and risk enums, and returns a failed enrichment state when provider output is malformed or unavailable (worker/llm_adapter.py:106-155, 219-242). Lane geometry uses explicit INSUFFICIENT_EVIDENCE and UNAVAILABLE states; CLRNet failure is labeled as a classical fallback rather than silently presented as CLRNet output (worker/server.py:73-117). Tracking requires at least two temporal observations, while image-plane trajectory prediction requires at least three nearby observations (worker/server.py:184-202). The backend now validates required worker result states, methods, reasons, model version, detection ranges, and risk enums through validateModelResult in AnalysisService. These controls are implemented and tested for the listed deterministic workloads, but they do not establish advisory accuracy, safety, or production reliability.
+
+Failure-Path Testing
+
+Independent tests were added for single-frame insufficiency, successful two-observation tracking, successful three-observation image-plane trajectory, disappearing objects, same-class object association, inadequate lane evidence, invalid ONNX output, CLRNet-unavailable fallback, provider timeout, malformed provider responses, missing or incorrect worker tokens, and outside-storage paths. The complete Python command passed 27 tests with zero failures or skips when local-port binding was permitted. The backend suite passed 12 tests, including four worker response contract tests. The tests use deterministic synthetic detections and mocked provider behavior; no paid or live provider was called.
+
+Results
+
+The existing single-image MS2 campaign contains 30 unique run IDs and reports VALID for all 30 runs. Tracking and trajectory are INSUFFICIENT_EVIDENCE in all 30 runs, while visual risk is AVAILABLE/LOW and road geometry is AVAILABLE in all 30 runs. A new deterministic multi-frame campaign contains 10 unique runs, each with three observations at known image-plane positions. Tracking and trajectory are AVAILABLE in all 10 runs, with predicted center [180.0, 100.0] and model version deterministic-mock-centroid-v1. Backend tests passed 12/12, Python tests passed 27/27, and the frontend production build passed.
+
+Limitations
+
+The single-image campaign does not measure temporal tracking or trajectory success. The multi-frame campaign uses mocked deterministic image-plane positions and does not measure physical-world speed, collision probability, perception accuracy, safety, or generalization. Frontend behavioral tests were not implemented because no component/browser test infrastructure exists; the frontend result is build-only. Formal network-egress/DLP enforcement, dependency monitoring, universal input hashing, explicit schema versioning, symlink-specific traversal tests, and URL-encoded traversal tests remain open or not found. No CI run ID was verified. The working tree remains dirty, and no push or merge was performed.
+
+FINAL EVIDENCE TABLE
+
+Item | Classification | Evidence
+Python guardrail suite | IMPLEMENTED AND TESTED | 27 passed, pytest command above
+Backend suite | IMPLEMENTED AND TESTED | 12 passed, mvn test -q
+Frontend build | IMPLEMENTED AND TESTED | npm run build PASS
+Single-image campaign | IMPLEMENTED AND TESTED | 30 VALID, summary.json
+Multi-frame campaign | IMPLEMENTED AND TESTED | 10 AVAILABLE tracking, 10 AVAILABLE trajectory
+CLRNet unavailable path | IMPLEMENTED AND TESTED | independent deterministic forced-failure test
+Actual CLRNet current environment | IMPLEMENTED AND TESTED | direct run AVAILABLE, clrnet-pth-dla34-v1, laneCount 4
+Backend LLM unavailable status | IMPLEMENTED AND TESTED | LlmAccessTests.statusRequiresLoginAndReturnsUnavailableExplicitly
+Full persisted CLRNet-unavailable job flow | PARTIALLY IMPLEMENTED | no full async end-to-end execution
+Worker/backend contract | IMPLEMENTED AND TESTED | WorkerResultContractTests 4/4
+Frontend behavioral limitation states | NOT FOUND | no frontend behavioral test infrastructure
+Cross-organization controls | IMPLEMENTED AND TESTED | BusinessWorkflowTests/AuthAndRoleTests
+Secret handling | PARTIALLY IMPLEMENTED | application-level tests pass; no DLP
+Dependency monitoring | NOT FOUND | no Dependabot/Renovate/workflow
+CI run ID | NOT FOUND | no verifiable run record
+Accuracy/safety/reliability proof | NOT FOUND | no such measurement was performed
+
+GIT STATUS AT REPORT GENERATION
+
+Branch: main
+Upstream: team10/main
+Push: not performed
+Merge: not performed
+Working tree: dirty
+Reason: unrelated pre-existing changes remain unstaged; verification source/report changes are committed.
+

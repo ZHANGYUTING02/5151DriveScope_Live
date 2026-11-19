@@ -123,7 +123,8 @@ def validate_output(content):
     if not isinstance(value, dict) or not isinstance(value.get('summary'), str):
         raise ValueError('LLM response is missing summary')
     for key in ['observations', 'concerns', 'limitations']:
-        if not isinstance(value.get(key), list) or len(value[key]) > 30 or any(not isinstance(item, str) for item in value[key]):
+        minimum = 6 if key == 'observations' else 1
+        if not isinstance(value.get(key), list) or len(value[key]) < minimum or len(value[key]) > 30 or any(not isinstance(item, str) or not item.strip() for item in value[key]):
             raise ValueError('Invalid LLM JSON field: ' + key)
     directions = value.get('directions', {})
     if not isinstance(directions, dict):
@@ -131,11 +132,11 @@ def validate_output(content):
     normalized = {}
     for direction in ['left', 'front', 'right', 'rear']:
         items = directions.get(direction, [])
-        if not isinstance(items, list) or len(items) > 20 or any(not isinstance(item, str) for item in items):
+        if not isinstance(items, list) or len(items) < 2 or len(items) > 20 or any(not isinstance(item, str) or not item.strip() for item in items):
             raise ValueError('Invalid LLM direction: ' + direction)
         normalized[direction] = items
     cut_in = value.get('cutInConcerns', [])
-    if not isinstance(cut_in, list) or len(cut_in) > 20 or any(not isinstance(item, str) for item in cut_in):
+    if not isinstance(cut_in, list) or len(cut_in) < 1 or len(cut_in) > 20 or any(not isinstance(item, str) or not item.strip() for item in cut_in):
         raise ValueError('Invalid LLM JSON field: cutInConcerns')
     allowed_levels = {'LOW', 'MEDIUM', 'HIGH', 'UNKNOWN'}
     raw_risk = value.get('riskAssessment', {})
@@ -144,7 +145,7 @@ def validate_output(content):
         item = raw_risk.get('directions', {}).get(direction, {}) if isinstance(raw_risk, dict) else {}
         level = item.get('level', 'UNKNOWN') if isinstance(item, dict) else 'UNKNOWN'
         reasons = item.get('reasons', ['Risk was not assessed']) if isinstance(item, dict) else ['Risk was not assessed']
-        if level not in allowed_levels or not isinstance(reasons, list) or any(not isinstance(reason, str) for reason in reasons):
+        if level not in allowed_levels or not isinstance(reasons, list) or len(reasons) < 1 or any(not isinstance(reason, str) or not reason.strip() for reason in reasons):
             raise ValueError('Invalid LLM risk direction: ' + direction)
         risk_directions[direction] = {'level': level, 'reasons': reasons}
     overall_level = raw_risk.get('overallLevel', 'UNKNOWN') if isinstance(raw_risk, dict) else 'UNKNOWN'
