@@ -2,7 +2,7 @@ ultralytics==8.4.155
 torch==2.8.0
 torchvision==0.23.0
 numpy==1.26.4
-opencv-python-headless==4.10.0.84
+opencv-python-headless==5.0.0.93
 # CLRNet CPU runtime (official CULane DLA34 checkpoint)
 mmcv==1.7.2
 addict==2.4.0
