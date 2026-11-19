@@ -10,7 +10,12 @@ jobs:
       # Use CPU-only PyTorch on the hosted runner; the default PyPI wheel
       # pulls several GB of CUDA libraries and exhausts the runner disk.
       - run: pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchvision==0.23.0
-      - run: pip install --no-cache-dir -r worker/requirements.txt pytest
+      # mmcv 1.7.2 still imports pkg_resources while building on Python 3.11.
+      # Install a compatible setuptools and build it without an isolated build
+      # environment before resolving the remaining worker dependencies.
+      - run: pip install --no-cache-dir "setuptools<81"
+      - run: pip install --no-cache-dir --no-build-isolation mmcv==1.7.2
+      - run: pip install --no-cache-dir --no-build-isolation -r worker/requirements.txt pytest
       - run: pytest -q tests/test_functional_requirements.py worker/tests
   backend:
     runs-on: ubuntu-latest
