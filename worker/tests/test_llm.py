@@ -41,6 +41,19 @@ class LlmTests(unittest.TestCase):
         result=llm.save_config({'provider':'ollama','model':'gemma3:4b','enabled':True})
         self.assertTrue(result['ready']);self.assertFalse(result['hasApiKey'])
         self.assertEqual(result['baseUrl'],'http://127.0.0.1:11434/v1')
+    def test_ollama_uses_native_json_mode(self):
+        llm.save_config({'provider':'ollama','model':'gemma3:4b','enabled':True})
+        image=Path(self.tmp.name)/'image.jpg';cv2.imwrite(str(image),np.zeros((64,64,3),np.uint8))
+        answer={'summary':'Test response','observations':OBS,'concerns':['No supported concern'],'limitations':['Mock provider for unit tests'],'directions':DIR,'cutInConcerns':['Insufficient evidence'],'riskAssessment':RISK}
+        captured={}
+        def respond(request,timeout):
+            captured['body']=json.loads(request.data)
+            return io.BytesIO(json.dumps({'model':'gemma3:4b','message':{'content':json.dumps(answer)}}).encode())
+        with patch.object(llm.urllib.request,'urlopen',side_effect=respond):
+            result=llm.analyze_scene(image,{'detectionCounts':{}})
+        self.assertEqual(result['status'],'COMPLETED')
+        self.assertEqual(captured['body']['format'],'json')
+        self.assertEqual(captured['body']['options']['temperature'],0.0)
     def test_provider_success_and_safe_failure(self):
         llm.save_config({'provider':'ark','model':'test-vision','apiKey':'test-key-not-real','enabled':True})
         image=Path(self.tmp.name)/'image.jpg';cv2.imwrite(str(image),np.zeros((64,64,3),np.uint8))

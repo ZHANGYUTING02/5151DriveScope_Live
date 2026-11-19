@@ -22,7 +22,7 @@ FINAL TEST SUMMARY
 Python command:
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /tmp/drivescope-venv/bin/pytest -q tests/test_functional_requirements.py worker/tests
 Working directory: repository root
-Final permitted-port execution: 27 passed, 0 failed, 0 skipped, 1 MMCV warning, 4.14 seconds.
+Final permitted-port execution: 28 passed, 0 failed, 0 skipped, 1 MMCV warning, 5.16 seconds.
 A sandboxed rerun without port permission produced 25 passed and 2 environment errors because local port binding was denied. The permitted-port execution is the valid final result for the complete suite.
 
 Backend command:
@@ -251,6 +251,14 @@ worker/tests/test_llm.py and worker/tests/test_independent_guardrails.py.
 NOT IMPLEMENTED:
 formal network-egress enforcement and DLP. Application-level secret handling is not equivalent to network DLP.
 
+15. REAL LOCAL LLM PROVIDER TEST
+Classification: IMPLEMENTED AND TESTED for the local provider.
+Provider: Ollama at 127.0.0.1:11434; model gemma3:4b.
+Input: three different nuScenes CAM_FRONT images; no image was reused.
+Result: 3/3 COMPLETED after using native format=json and a compact Ollama-specific prompt. All responses contained the required fields.
+Observed elapsed times: 25.64 seconds, 28.12 seconds, and 26.66 seconds.
+The earlier full prompt/schema request failed and was not counted as success. No paid/cloud provider was called.
+
 14. Dependency control
 Classification: PARTIALLY IMPLEMENTED.
 Evidence:
@@ -276,6 +284,7 @@ Python:
   test_json_validation
   test_minimum_evidence_lists_are_required
   test_unconfigured_never_calls_provider
+  test_ollama_uses_native_json_mode
   test_provider_success_and_safe_failure
   test_openai_responses_vision_request
   test_secret_is_not_returned_and_provider_change_cannot_reuse_key
@@ -299,7 +308,9 @@ Backend:
 MODIFIED FILES FOR THIS VERIFICATION WORK
 
 - worker/llm_adapter.py: enforce required minimum evidence list sizes and non-empty strings.
+- worker/llm_adapter.py: use native Ollama JSON mode and a compact local-provider prompt while retaining strict application validation.
 - worker/tests/test_llm.py: align valid mock responses with evidence contract and add minimum-evidence test.
+- worker/tests/test_llm.py: add regression coverage for Ollama native JSON mode.
 - worker/tests/test_independent_guardrails.py: add independent guardrail, timeout, authentication, and storage-boundary tests.
 - scripts/run_ms2_worker_campaign.py: persist per-run model/status/fallback/insufficient-evidence fields and generate summary.json.
 - scripts/run_multiframe_guardrail_campaign.py: add earlier deterministic synthetic campaign.
@@ -366,7 +377,7 @@ DriveScope Live implements multiple guardrails against presenting unsupported ad
 
 Failure-Path Testing
 
-Independent tests were added for single-frame insufficiency, successful two-observation tracking, successful three-observation image-plane trajectory, disappearing objects, same-class object association, inadequate lane evidence, invalid ONNX output, CLRNet-unavailable fallback, provider timeout, malformed provider responses, missing or incorrect worker tokens, and outside-storage paths. The complete Python command passed 27 tests with zero failures or skips when local-port binding was permitted. The backend suite passed 12 tests, including four worker response contract tests. The tests use deterministic synthetic detections and mocked provider behavior; no paid or live provider was called.
+Independent tests were added for single-frame insufficiency, successful two-observation tracking, successful three-observation image-plane trajectory, disappearing objects, same-class object association, inadequate lane evidence, invalid ONNX output, CLRNet-unavailable fallback, provider timeout, malformed provider responses, missing or incorrect worker tokens, outside-storage paths, and Ollama native JSON mode. The complete Python command passed 28 tests with zero failures or skips when local-port binding was permitted. The backend suite passed 12 tests, including four worker response contract tests. A real local Ollama gemma3:4b test also completed successfully for three different nuScenes images; no paid/cloud provider was called.
 
 Results
 
@@ -379,7 +390,7 @@ The single-image campaign does not measure temporal tracking or trajectory succe
 FINAL EVIDENCE TABLE
 
 Item | Classification | Evidence
-Python guardrail suite | IMPLEMENTED AND TESTED | 27 passed, pytest command above
+Python guardrail suite | IMPLEMENTED AND TESTED | 28 passed, pytest command above
 Backend suite | IMPLEMENTED AND TESTED | 12 passed, mvn test -q
 Frontend build | IMPLEMENTED AND TESTED | npm run build PASS
 Single-image campaign | IMPLEMENTED AND TESTED | 30 VALID, summary.json
@@ -394,6 +405,7 @@ Cross-organization controls | IMPLEMENTED AND TESTED | BusinessWorkflowTests/Aut
 Secret handling | PARTIALLY IMPLEMENTED | application-level tests pass; no DLP
 Dependency monitoring | NOT FOUND | no Dependabot/Renovate/workflow
 CI run ID | NOT FOUND | no verifiable run record
+Local Ollama provider | IMPLEMENTED AND TESTED | 3/3 COMPLETED on three different images; cloud provider not tested
 Accuracy/safety/reliability proof | NOT FOUND | no such measurement was performed
 
 GIT STATUS AT REPORT GENERATION
