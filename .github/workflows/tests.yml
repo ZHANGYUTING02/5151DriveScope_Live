@@ -16,6 +16,7 @@ jobs:
       - run: pip install --no-cache-dir "setuptools<81"
       - run: pip install --no-cache-dir --no-build-isolation mmcv==1.7.2
       - run: pip install --no-cache-dir --no-build-isolation -r worker/requirements.txt pytest
+      - run: python scripts/run_ms2_worker_campaign.py
       - run: pytest -q tests/test_functional_requirements.py worker/tests
   backend:
     runs-on: ubuntu-latest

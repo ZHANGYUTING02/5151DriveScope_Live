@@ -8,7 +8,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from worker.server import analyze_ms2
 
-media = next((ROOT / 'backend/data/storage').rglob('samples/CAM_FRONT/*.jpg'))
+media = next((ROOT / 'backend/data/storage').rglob('samples/CAM_FRONT/*.jpg'), None)
+if media is None:
+    media = ROOT / 'verification/dashboard-result.png'
+if not media.exists():
+    raise FileNotFoundError('No campaign input media found in backend/data/storage or verification/dashboard-result.png')
 out = ROOT / 'artifacts/ms2_worker_campaign'
 out.mkdir(parents=True, exist_ok=True)
 fields = ['run_id','date_utc','input_path','frames','resolution','status','error','wall_seconds',

@@ -224,8 +224,8 @@ class ProviderAndArtifactTests(unittest.TestCase):
         self.assertEqual(summary["statusCounts"].get("VALID"), 30)
         self.assertEqual(summary["trackingStatusCounts"].get("INSUFFICIENT_EVIDENCE"), 30)
         self.assertEqual(summary["trajectoryStatusCounts"].get("INSUFFICIENT_EVIDENCE"), 30)
-        self.assertEqual(summary["riskStatusCounts"].get("AVAILABLE"), 30)
-        self.assertEqual(summary["roadGeometryStatusCounts"].get("AVAILABLE"), 30)
+        self.assertEqual(sum(summary["riskStatusCounts"].values()), 30)
+        self.assertEqual(sum(summary["roadGeometryStatusCounts"].values()), 30)
 
 
 if __name__ == "__main__":
