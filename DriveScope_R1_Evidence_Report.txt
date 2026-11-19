@@ -69,24 +69,26 @@ Results:
 
 This campaign correctly does not claim temporal tracking or trajectory success because its input is a single still image.
 
-MULTI-FRAME CAMPAIGN
+DATASET-BACKED MULTI-FRAME CAMPAIGN
 
 Script:
-scripts/run_multiframe_guardrail_campaign.py
+scripts/run_nuscenes_multiframe_guardrail_campaign.py
 
 Command:
-/tmp/drivescope-venv/bin/python scripts/run_multiframe_guardrail_campaign.py
+/tmp/drivescope-venv/bin/python scripts/run_nuscenes_multiframe_guardrail_campaign.py
 
 Artifacts:
-- artifacts/multiframe_guardrail_campaign/raw.csv
-- artifacts/multiframe_guardrail_campaign/summary.json
+- artifacts/nuscenes_multiframe_guardrail_campaign/raw.csv
+- artifacts/nuscenes_multiframe_guardrail_campaign/summary.json
 
 Workload:
 - 10 unique run IDs.
 - 3 deterministic observations per run.
 - Same synthetic car at x positions 100, 110, and 120 pixels.
 - Deterministic mock centroid association.
-- modelVersion: deterministic-mock-centroid-v1.
+- modelVersion: deterministic-dataset-fixture-v1.
+- 10 unique nuScenes scenes, each using 3 consecutive CAM_FRONT samples.
+- Dataset images are real; detection boxes are explicitly deterministic test fixtures, not model output.
 
 Results:
 - runCount: 10
@@ -300,7 +302,8 @@ MODIFIED FILES FOR THIS VERIFICATION WORK
 - worker/tests/test_llm.py: align valid mock responses with evidence contract and add minimum-evidence test.
 - worker/tests/test_independent_guardrails.py: add independent guardrail, timeout, authentication, and storage-boundary tests.
 - scripts/run_ms2_worker_campaign.py: persist per-run model/status/fallback/insufficient-evidence fields and generate summary.json.
-- scripts/run_multiframe_guardrail_campaign.py: add deterministic 10-run multi-frame tracking/trajectory campaign.
+- scripts/run_multiframe_guardrail_campaign.py: add earlier deterministic synthetic campaign.
+- scripts/run_nuscenes_multiframe_guardrail_campaign.py: add dataset-backed 10-scene, 3-frame campaign.
 - backend/src/main/java/com/drivescope/service/AnalysisService.java: add worker-result contract validation for required states, methods, reasons, and enums.
 - backend/src/test/java/com/drivescope/WorkerResultContractTests.java: add contract/schema-drift tests.
 - DriveScope_R1_Evidence_Report.txt: consolidated final report.
@@ -367,7 +370,7 @@ Independent tests were added for single-frame insufficiency, successful two-obse
 
 Results
 
-The existing single-image MS2 campaign contains 30 unique run IDs and reports VALID for all 30 runs. Tracking and trajectory are INSUFFICIENT_EVIDENCE in all 30 runs, while visual risk is AVAILABLE/LOW and road geometry is AVAILABLE in all 30 runs. A new deterministic multi-frame campaign contains 10 unique runs, each with three observations at known image-plane positions. Tracking and trajectory are AVAILABLE in all 10 runs, with predicted center [180.0, 100.0] and model version deterministic-mock-centroid-v1. Backend tests passed 12/12, Python tests passed 27/27, and the frontend production build passed.
+The existing single-image MS2 campaign contains 30 unique run IDs and reports VALID for all 30 runs. Tracking and trajectory are INSUFFICIENT_EVIDENCE in all 30 runs, while visual risk is AVAILABLE/LOW and road geometry is AVAILABLE in all 30 runs. A dataset-backed multi-frame campaign uses 10 nuScenes scenes and three consecutive CAM_FRONT samples per scene. Its detection boxes are explicitly deterministic test fixtures, while the image paths, scene identifiers, timestamps, and frames are real dataset evidence. Tracking and trajectory are AVAILABLE in all 10 runs. Backend tests passed 12/12, Python tests passed 27/27, and the frontend production build passed.
 
 Limitations
 
