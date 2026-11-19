@@ -377,7 +377,7 @@ DriveScope Live implements multiple guardrails against presenting unsupported ad
 
 Failure-Path Testing
 
-Independent tests were added for single-frame insufficiency, successful two-observation tracking, successful three-observation image-plane trajectory, disappearing objects, same-class object association, inadequate lane evidence, invalid ONNX output, CLRNet-unavailable fallback, provider timeout, malformed provider responses, missing or incorrect worker tokens, outside-storage paths, and Ollama native JSON mode. The complete Python command passed 28 tests with zero failures or skips when local-port binding was permitted. The backend suite passed 12 tests, including four worker response contract tests. A real local Ollama gemma3:4b test also completed successfully for three different nuScenes images; no paid/cloud provider was called.
+Independent tests were added for single-frame insufficiency, successful two-observation tracking, successful three-observation image-plane trajectory, disappearing objects, same-class object association, inadequate lane evidence, invalid ONNX output, CLRNet-unavailable fallback, provider timeout, malformed provider responses, missing or incorrect worker tokens, outside-storage paths, symlink escape, URL-encoded traversal, corrupt video, and Ollama native JSON mode. The complete Python command passed 31 tests with zero failures or skips when local-port binding was permitted. The backend suite passed 16 tests, including the async worker-to-persistence test and four worker response contract tests. A real local Ollama gemma3:4b test also completed successfully for three different nuScenes images; no paid/cloud provider was called.
 
 Results
 
@@ -407,6 +407,10 @@ Dependency monitoring | NOT FOUND | no Dependabot/Renovate/workflow
 CI run ID | NOT FOUND | no verifiable run record
 Local Ollama provider | IMPLEMENTED AND TESTED | 3/3 COMPLETED on three different images; cloud provider not tested
 Accuracy/safety/reliability proof | NOT FOUND | no such measurement was performed
+
+VERIFICATION ADDENDUM 2026-11-18
+
+New evidence: Python suite 31 passed, backend Maven suite 16 passed, frontend behavioral suite 2 passed, and frontend production build passed. AsyncUnavailablePersistenceTests verifies the asynchronous AnalysisService path persists a COMPLETED job whose roadGeometry status is UNAVAILABLE with the explicit CLRNet fallback method. StorageGuardrailTests verifies the configured 500 MB product upload limit, MIME rejection, and symlink escape. Python tests verify corrupt video, symlink escape, and URL-encoded traversal rejection. Dependabot configuration is present at .github/dependabot.yml. Formal network-level DLP remains NOT FOUND because it requires deployment infrastructure policy. No CI run ID was verified in this session.
 
 GIT STATUS AT REPORT GENERATION
 

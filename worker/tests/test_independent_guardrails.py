@@ -161,6 +161,30 @@ class ProviderAndArtifactTests(unittest.TestCase):
         self.assertEqual(status, 422)
         self.assertIn("outside storage", payload["error"].lower())
 
+    def test_worker_rejects_symlink_escape(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "storage"; outside = Path(tmp) / "outside"
+            root.mkdir(); outside.mkdir(); (outside / "scene.jpg").write_bytes(b"not an image")
+            (root / "linked").symlink_to(outside, target_is_directory=True)
+            with patch.object(worker, "STORAGE", root):
+                status, payload = self.request_worker({"path": str(root / "linked" / "scene.jpg")}, worker.WORKER_TOKEN)
+            self.assertEqual(status, 422)
+            self.assertIn("outside storage", payload["error"].lower())
+
+    def test_worker_rejects_url_encoded_traversal_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "storage"; root.mkdir()
+            with patch.object(worker, "STORAGE", root):
+                status, payload = self.request_worker({"path": str(root / "%2e%2e" / "outside.jpg")}, worker.WORKER_TOKEN)
+            self.assertEqual(status, 422)
+            self.assertIn("missing", payload["error"].lower())
+
+    def test_corrupt_video_is_rejected_before_inference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            corrupt = Path(tmp) / "corrupt.mp4"; corrupt.write_bytes(b"not a video")
+            with self.assertRaises(ValueError):
+                worker.analyze(corrupt)
+
     def test_timeout_returns_failed_without_provider_body(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = patch.object(llm, "CONFIG_FILE", Path(tmp) / "llm.json")

@@ -22,6 +22,7 @@ drivescope:
   storage-root: ${DRIVESCOPE_STORAGE_ROOT:./data/storage}
   temporary-retention-hours: 24
   cors-origin: ${DRIVESCOPE_CORS_ORIGIN:http://localhost:5173}
+  max-upload-bytes: ${DRIVESCOPE_MAX_UPLOAD_BYTES:524288000}
 
 logging:
   level:

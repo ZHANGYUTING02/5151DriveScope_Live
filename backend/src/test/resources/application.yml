@@ -8,6 +8,7 @@ drivescope:
   storage-root: ${java.io.tmpdir}/drivescope-test-storage
   temporary-retention-hours: 1
   cors-origin: http://localhost:5173
+  max-upload-bytes: 1048576
 
 logging:
   level:

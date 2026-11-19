@@ -1,0 +1,33 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
+import ResearchLab from './ResearchLab.vue'
+import { analysisApi, assetApi } from '../../api'
+
+vi.mock('../../api', () => ({
+  assetApi: { list: vi.fn(), upload: vi.fn() },
+  analysisApi: { create: vi.fn(), get: vi.fn() },
+}))
+
+describe('ResearchLab behavioral guardrails', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(assetApi.list).mockResolvedValue([{ id: 'asset-1', originalName: 'scene.jpg', type: 'IMAGE', sizeBytes: 10 } as any])
+    vi.mocked(analysisApi.create).mockResolvedValue({ id: 'job-1', assetName: 'scene.jpg', modelKey: 'yolov8n', status: 'COMPLETED', resultJson: '{"detectionCounts":{"car":2}}' } as any)
+  })
+
+  it('loads existing media and starts only an enabled registered pipeline', async () => {
+    const wrapper = mount(ResearchLab)
+    await vi.waitFor(() => expect(wrapper.find('select').element.value).toBe('asset-1'))
+    await wrapper.get('button.primary').trigger('click')
+    await vi.waitFor(() => expect(analysisApi.create).toHaveBeenCalled())
+    expect(vi.mocked(analysisApi.create).mock.calls[0]).toEqual(['asset-1', 'yolov8n'])
+    expect(wrapper.text()).toContain('pipeline runs')
+  })
+
+  it('disables execution when no test data is selected', async () => {
+    vi.mocked(assetApi.list).mockResolvedValue([])
+    const wrapper = mount(ResearchLab)
+    await vi.waitFor(() => expect(wrapper.get('button.primary').attributes('disabled')).toBeDefined())
+    expect(wrapper.text()).toContain('Run Selected Pipelines')
+  })
+})
