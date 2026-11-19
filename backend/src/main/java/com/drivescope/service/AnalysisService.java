@@ -37,12 +37,12 @@ public class AnalysisService {
     result=mapper.readTree(response.body());
     validateModelResult(result);
    }
-   String json=mapper.writeValueAsString(result);Path output=storage.outputPath(job.getId());Files.writeString(output,json);job.setResultJson(json);job.setModelVersion(result.path("modelVersion").asText());job.setOutputRelativePath(storage.resolve("").relativize(output).toString());job.setStatus(JobStatus.COMPLETED);
+   String json=mapper.writeValueAsString(result);Path output=storage.outputPath(job.getId());Files.writeString(output,json);job.setResultJson(json);job.setModelVersion(result.path("modelVersion").asText());job.setSchemaVersion(result.path("schemaVersion").asText());job.setInputSha256(result.path("inputSha256").asText());job.setEvidenceLinkJson(mapper.writeValueAsString(result.path("evidenceLink")));job.setOutputRelativePath(storage.resolve("").relativize(output).toString());job.setStatus(JobStatus.COMPLETED);
   }catch(Exception e){job.setStatus(JobStatus.FAILED);String message=Objects.requireNonNullElse(e.getMessage(),"Inference error");job.setErrorMessage(message.substring(0,Math.min(250,message.length())));}
   finally{job.setCompletedAt(Instant.now());jobs.save(job);log.info("request_id={} job_id={} status={} model_version={} attempts={}",job.getRequestId(),job.getId(),job.getStatus(),job.getModelVersion(),job.getAttempts());}
  }
  static void validateModelResult(JsonNode result) {
-  if(!result.isObject()||!result.path("detections").isArray()||!result.path("modelVersion").isTextual()||!result.path("mode").asText().equals("yolo-inference")) throw new IllegalArgumentException("Invalid model JSON format");
+  if(!result.isObject()||!result.path("schemaVersion").isTextual()||!result.path("inputSha256").isTextual()||!result.path("evidenceLink").isObject()||!result.path("detections").isArray()||!result.path("modelVersion").isTextual()||!result.path("mode").asText().equals("yolo-inference")) throw new IllegalArgumentException("Invalid model JSON format");
   for(JsonNode detection:result.path("detections")) if(!detection.path("label").isTextual()||!detection.path("confidence").isNumber()||detection.path("confidence").asDouble()<0||detection.path("confidence").asDouble()>1) throw new IllegalArgumentException("Invalid model detection item");
   requireStatusObject(result,"roadGeometry",Set.of("AVAILABLE","UNAVAILABLE","INSUFFICIENT_EVIDENCE"));
   requireStatusObject(result,"tracking",Set.of("AVAILABLE","INSUFFICIENT_EVIDENCE"));

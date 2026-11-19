@@ -35,6 +35,7 @@ STORAGE = Path(os.environ.get('DRIVESCOPE_STORAGE_ROOT', ROOT / 'backend/data/st
 WEIGHTS = Path(os.environ.get('DRIVESCOPE_YOLO_WEIGHTS', ROOT / 'worker/models/yolov8n.pt')).resolve()
 MODEL = YOLO(str(WEIGHTS))
 VERSION = 'yolov8n-sha256:' + hashlib.sha256(WEIGHTS.read_bytes()).hexdigest()
+SCHEMA_VERSION = 'drivescope-worker-result-v1'
 LOCK = threading.Lock()
 CACHE = OrderedDict()
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
@@ -274,7 +275,7 @@ def analyze(path, lane_model='classical'):
         raise ValueError('No decodable frames')
     sampled = sample_indices is not None
     tracking=track_summary(tracks,sampled); trajectories=trajectory_summary(tracks,sampled); risk=attention_risk(last_frame_detections,last_geometry or {},trajectories); vehicles,warnings=warnings_and_vehicle_info(last_frame_detections,last_geometry or {},trajectories)
-    return {'mode': 'yolo-inference', 'modelVersion': VERSION, 'detections': detections, 'frameSummaries': frame_summaries, 'detectionCounts': dict(counts), 'detectedVehicles':vehicles, 'warnings':warnings, 'processedFrames': frames, 'totalFrames': total_frames, 'samplingMode': 'uniform' if sampled else 'all-frames', 'samplingCoverage': 'full-video' if sampled else 'complete', 'roadGeometry':last_geometry,'tracking':tracking,'trajectoryPrediction':trajectories,'visualAttentionRisk':risk,'elapsedSeconds': round(time.monotonic() - start, 3), 'frameLatencyP95Seconds': round(float(np.percentile(timings, 95)), 3), 'detectionDetailsTruncated': sum(counts.values()) > 500, 'notice': ('Long video analyzed using uniformly sampled frames across the full recording; counts are cumulative over sampled frames, not unique objects. Per-frame output is available in frameSummaries.' if sampled else 'YOLO detection with per-frame summaries, lane-area estimation, same-class image tracking, and short image-plane projection when temporal evidence is sufficient. It is advisory only, not a driving-control or calibrated collision-risk system.')}
+    return {'schemaVersion': SCHEMA_VERSION, 'inputSha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'mode': 'yolo-inference', 'modelVersion': VERSION, 'detections': detections, 'frameSummaries': frame_summaries, 'detectionCounts': dict(counts), 'detectedVehicles':vehicles, 'warnings':warnings, 'processedFrames': frames, 'totalFrames': total_frames, 'samplingMode': 'uniform' if sampled else 'all-frames', 'samplingCoverage': 'full-video' if sampled else 'complete', 'roadGeometry':last_geometry,'tracking':tracking,'trajectoryPrediction':trajectories,'visualAttentionRisk':risk,'evidenceLink': {'inputReference': str(path), 'modelVersion': VERSION, 'methods': {'roadGeometry': last_geometry.get('method'), 'tracking': tracking.get('method'), 'trajectory': trajectories.get('method')}},'elapsedSeconds': round(time.monotonic() - start, 3), 'frameLatencyP95Seconds': round(float(np.percentile(timings, 95)), 3), 'detectionDetailsTruncated': sum(counts.values()) > 500, 'notice': ('Long video analyzed using uniformly sampled frames across the full recording; counts are cumulative over sampled frames, not unique objects. Per-frame output is available in frameSummaries.' if sampled else 'YOLO detection with per-frame summaries, lane-area estimation, same-class image tracking, and short image-plane projection when temporal evidence is sufficient. It is advisory only, not a driving-control or calibrated collision-risk system.')}
 
 def _read_frames(path):
     """Read the fixed input once so the two MS2 branches receive identical frames."""
@@ -355,10 +356,10 @@ def analyze_ms2(path, lane_model='classical'):
     risk = attention_risk(last_items, last_geometry, trajectory); vehicles,warnings=warnings_and_vehicle_info(last_items,last_geometry,trajectory)
     risk_seconds = time.monotonic() - risk_start
     integration_start = time.monotonic()
-    result = {'mode':'ms2-parallel-yolo-inference','modelVersion':VERSION,'detections':flat[:500], 'detectedVehicles':vehicles,'warnings':warnings,
+    result = {'schemaVersion': SCHEMA_VERSION, 'inputSha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'mode':'ms2-parallel-yolo-inference','modelVersion':VERSION,'detections':flat[:500], 'detectedVehicles':vehicles,'warnings':warnings,
       'detectionCounts':dict(counts),'processedFrames':len(frames),'totalFrames':total_frames,
       'samplingMode':'uniform' if sampled else 'all-frames','samplingCoverage':'full-video' if sampled else 'complete',
-      'roadGeometry':last_geometry,'tracking':tracking,'trajectoryPrediction':trajectory,'visualAttentionRisk':risk,
+      'roadGeometry':last_geometry,'tracking':tracking,'trajectoryPrediction':trajectory,'visualAttentionRisk':risk,'evidenceLink': {'inputReference': str(path), 'modelVersion': VERSION},
       'elapsedSeconds':round(time.monotonic()-overall,3),'notice':'MS2 parallel branches: road-user detection/tracking branch and drivable-area estimation branch overlap. Advisory only.',
       'timing':{'clock':'process-local time.monotonic seconds','input_validation':round(validation_end-overall,6),
         'road_user_detection_tracking_branch':round(detection_seconds,6),'drivable_area_estimation_branch':round(geometry_seconds,6),
