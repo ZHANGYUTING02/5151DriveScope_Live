@@ -398,25 +398,25 @@ Multi-frame campaign | IMPLEMENTED AND TESTED | 10 AVAILABLE tracking, 10 AVAILA
 CLRNet unavailable path | IMPLEMENTED AND TESTED | independent deterministic forced-failure test
 Actual CLRNet current environment | IMPLEMENTED AND TESTED | direct run AVAILABLE, clrnet-pth-dla34-v1, laneCount 4
 Backend LLM unavailable status | IMPLEMENTED AND TESTED | LlmAccessTests.statusRequiresLoginAndReturnsUnavailableExplicitly
-Full persisted CLRNet-unavailable job flow | PARTIALLY IMPLEMENTED | no full async end-to-end execution
+Full persisted CLRNet-unavailable job flow | IMPLEMENTED AND TESTED | AsyncUnavailablePersistenceTests, 1/1 passed
 Worker/backend contract | IMPLEMENTED AND TESTED | WorkerResultContractTests 4/4
-Frontend behavioral limitation states | NOT FOUND | no frontend behavioral test infrastructure
+Frontend behavioral limitation states | IMPLEMENTED AND TESTED | ResearchLab.behavior.test.ts, 2/2 passed
 Cross-organization controls | IMPLEMENTED AND TESTED | BusinessWorkflowTests/AuthAndRoleTests
 Secret handling | PARTIALLY IMPLEMENTED | application-level tests pass; no DLP
-Dependency monitoring | NOT FOUND | no Dependabot/Renovate/workflow
-CI run ID | NOT FOUND | no verifiable run record
+Dependency monitoring | IMPLEMENTED | .github/dependabot.yml
+CI run ID | IMPLEMENTED AND VERIFIED | tests run 44451700678, final success
 Local Ollama provider | IMPLEMENTED AND TESTED | 3/3 COMPLETED on three different images; cloud provider not tested
 Accuracy/safety/reliability proof | NOT FOUND | no such measurement was performed
 
 VERIFICATION ADDENDUM 2026-11-18
 
-New evidence: Python suite 31 passed, backend Maven suite 16 passed, frontend behavioral suite 2 passed, and frontend production build passed. AsyncUnavailablePersistenceTests verifies the asynchronous AnalysisService path persists a COMPLETED job whose roadGeometry status is UNAVAILABLE with the explicit CLRNet fallback method. StorageGuardrailTests verifies the configured 500 MB product upload limit, MIME rejection, and symlink escape. Python tests verify corrupt video, symlink escape, and URL-encoded traversal rejection. Dependabot configuration is present at .github/dependabot.yml. Formal network-level DLP remains NOT FOUND because it requires deployment infrastructure policy. GitHub Actions tests run 44450759725 (initial commit) and 44450747663 (failed at mmcv isolated install); the corrected workflow was pushed as commit 585909d192f98f7033b2966b348e8d8a150e56a2 and new run 44450993668 was queued at report time.
+FINAL VERIFIED EVIDENCE: Python suite 31 passed; backend Maven suite 16 passed; frontend behavioral tests 2 passed; frontend production build passed. AsyncUnavailablePersistenceTests verifies asynchronous AnalysisService persistence of explicit CLRNet UNAVAILABLE. StorageGuardrailTests verifies the 500 MB upload limit, MIME rejection, and symlink escape. Python tests verify corrupt video, symlink escape, and URL-encoded traversal rejection. Dependabot is configured at .github/dependabot.yml. GitHub Actions run 44451700678 completed with final success; backend and worker-functional jobs both passed, including mmcv installation, campaign generation, and pytest. Formal network-level DLP remains NOT FOUND because it requires deployment infrastructure policy. Accuracy, safety, reliability, generalization, and production readiness remain unproven because no measurement study was performed.
 
 GIT STATUS AT REPORT GENERATION
 
 Branch: main
 Upstream: team10/main
-Push: not performed
+Push: performed; final report commit follows
 Merge: not performed
 Working tree: dirty
 Reason: unrelated pre-existing changes remain unstaged; verification source/report changes are committed.
